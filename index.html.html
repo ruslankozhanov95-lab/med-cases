@@ -1,0 +1,2937 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Клинический тренажёр по внутренним болезням (100 кейсов)</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    }
+    .lab-table th,
+    .lab-table td {
+      padding: 0.55rem 0.75rem;
+      border-bottom: 1px solid #e2e8f0;
+      vertical-align: top;
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-900 min-h-screen flex flex-col">
+  <!-- Верхняя панель навигации -->
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-30">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-3 min-w-0">
+        <div class="w-10 h-10 rounded-xl bg-teal-600 text-white flex items-center justify-center font-bold text-xl shrink-0 shadow-sm">
+          +
+        </div>
+        <div class="truncate">
+          <h1 class="text-sm sm:text-lg font-bold text-slate-900 truncate">
+            Клинический тренажёр: 100 кейсов и лабораторная диагностика
+          </h1>
+          <p class="text-xs text-slate-500 truncate">
+            500 уникальных вопросов по 10 медицинским профилям • Кабинет преподавателя
+          </p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 shrink-0">
+        <button
+          id="btnTabStudent"
+          type="button"
+          class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition bg-teal-600 text-white shadow-sm hover:bg-teal-700"
+        >
+          Тренажёр студента
+        </button>
+        <button
+          id="btnTabTeacher"
+          type="button"
+          class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition bg-slate-100 text-slate-700 hover:bg-slate-200"
+        >
+          Кабинет преподавателя
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Баннер статусов и сообщений об ошибках -->
+  <div id="statusBanner" class="hidden max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 pt-4">
+    <div id="statusBannerInner" class="rounded-xl px-4 py-3 text-xs sm:text-sm font-medium flex items-center justify-between gap-3 border">
+      <span id="statusBannerText"></span>
+      <button id="btnCloseBanner" type="button" class="text-xs font-semibold underline opacity-80 hover:opacity-100 shrink-0">
+        Закрыть
+      </button>
+    </div>
+  </div>
+
+  <!-- Основной контейнер -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+    <!-- ==================== РАЗДЕЛ СТУДЕНТА ==================== -->
+    <section id="studentSection" class="space-y-6">
+      <!-- Панель выбора профиля, кейса и запуска -->
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-6 space-y-5">
+        <div class="grid grid-cols-1 md:grid-cols-12 gap-4 items-end">
+          <div class="md:col-span-3">
+            <label for="studentNameInput" class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1.5">
+              ФИО студента (необязательно)
+            </label>
+            <input
+              id="studentNameInput"
+              type="text"
+              placeholder="Студент (без имени)"
+              class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500"
+            />
+          </div>
+
+          <div class="md:col-span-2">
+            <label for="studentGroupInput" class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1.5">
+              Группа
+            </label>
+            <input
+              id="studentGroupInput"
+              type="text"
+              placeholder="ЛД-401"
+              class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500"
+            />
+          </div>
+
+          <div class="md:col-span-3">
+            <label for="specialtyFilter" class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1.5">
+              Профиль (10 разделов)
+            </label>
+            <select
+              id="specialtyFilter"
+              class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-teal-500"
+            >
+              <option value="ALL">Все профили</option>
+            </select>
+          </div>
+
+          <div class="md:col-span-4">
+            <label for="caseSelect" class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1.5">
+              Клинический кейс
+            </label>
+            <select
+              id="caseSelect"
+              class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500"
+            ></select>
+          </div>
+        </div>
+
+        <!-- Быстрые чипы профилей -->
+        <div>
+          <div class="text-xs font-semibold text-slate-500 mb-2">Быстрый фильтр по профилям:</div>
+          <div id="specialtyChips" class="flex flex-wrap gap-1.5"></div>
+        </div>
+
+        <!-- Кнопки запуска сессии -->
+        <div class="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-slate-100">
+          <div class="flex flex-wrap items-center gap-2.5">
+            <button
+              id="btnStartCase"
+              type="button"
+              class="px-5 py-2.5 rounded-xl bg-teal-600 text-white text-sm font-semibold hover:bg-teal-700 transition shadow-sm"
+            >
+              Начать выбранный кейс (5 вопр.)
+            </button>
+            <button
+              id="btnRandomCase"
+              type="button"
+              class="px-4 py-2.5 rounded-xl bg-indigo-50 text-indigo-800 border border-indigo-200 text-sm font-semibold hover:bg-indigo-100 transition"
+            >
+              Случайный кейс
+            </button>
+            <button
+              id="btnStartAllBank"
+              type="button"
+              class="px-4 py-2.5 rounded-xl bg-slate-100 text-slate-800 text-sm font-semibold hover:bg-slate-200 transition"
+            >
+              Пройти весь банк (500 вопр.)
+            </button>
+          </div>
+          <span id="bankStatsBadge" class="text-xs font-semibold px-3 py-1.5 rounded-full bg-teal-50 text-teal-800 border border-teal-200">
+            100 кейсов • 500 вопросов
+          </span>
+        </div>
+      </div>
+
+      <!-- Активная сессия прохождения -->
+      <div id="activeSessionBox" class="hidden space-y-6">
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 sm:p-5 flex flex-wrap items-center justify-between gap-4">
+          <div class="min-w-0">
+            <div class="flex items-center gap-2 flex-wrap">
+              <span id="sessionModeBadge" class="text-xs font-semibold px-2.5 py-1 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200"></span>
+              <span id="sessionSpecialtyBadge" class="text-xs font-semibold px-2.5 py-1 rounded-full bg-teal-50 text-teal-700 border border-teal-200"></span>
+              <span id="sessionCaseCodeBadge" class="text-xs font-mono font-semibold px-2.5 py-1 rounded-full bg-slate-100 text-slate-700"></span>
+            </div>
+            <h2 id="sessionCaseTitle" class="text-base sm:text-xl font-bold text-slate-900 mt-1.5"></h2>
+          </div>
+
+          <div class="flex items-center gap-4 shrink-0">
+            <div class="text-right">
+              <div class="text-[11px] text-slate-500">Вопрос</div>
+              <div id="sessionProgressLabel" class="text-sm font-bold text-slate-900">1 / 5</div>
+            </div>
+            <div class="text-right">
+              <div class="text-[11px] text-slate-500">Счёт</div>
+              <div id="sessionScoreLabel" class="text-sm font-bold text-teal-700">0</div>
+            </div>
+            <div class="text-right">
+              <div class="text-[11px] text-slate-500">Время</div>
+              <div id="sessionTimerLabel" class="text-sm font-mono font-bold text-slate-700">00:00</div>
+            </div>
+            <button
+              id="btnFinishEarly"
+              type="button"
+              class="px-3 py-2 rounded-xl border border-slate-300 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+            >
+              Завершить попытку
+            </button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+          <!-- Левая колонка: виньетка пациента и таблица лабораторных показателей -->
+          <div class="lg:col-span-6 space-y-5">
+            <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-6 space-y-4">
+              <h3 class="text-base font-bold text-slate-900">Клиническая ситуация и анамнез</h3>
+              <p id="sessionVignette" class="text-sm leading-relaxed text-slate-700"></p>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+                <div class="rounded-xl bg-slate-50 border border-slate-200 p-3.5">
+                  <div class="text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1">Анамнез и факторы риска</div>
+                  <p id="sessionHistory" class="text-xs sm:text-sm text-slate-700 leading-relaxed"></p>
+                </div>
+                <div class="rounded-xl bg-slate-50 border border-slate-200 p-3.5">
+                  <div class="text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1">Осмотр и инструментальные данные</div>
+                  <p id="sessionInstrumental" class="text-xs sm:text-sm text-slate-700 leading-relaxed"></p>
+                </div>
+              </div>
+            </div>
+
+            <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-6">
+              <div class="flex items-center justify-between mb-3">
+                <h3 class="text-base font-bold text-slate-900">Лабораторные и диагностические данные</h3>
+                <span class="text-xs text-slate-500">Опора для разбора</span>
+              </div>
+              <div class="overflow-x-auto">
+                <table class="w-full text-left lab-table text-xs sm:text-sm">
+                  <thead>
+                    <tr class="text-slate-500 bg-slate-50">
+                      <th class="font-semibold rounded-tl-lg">Показатель</th>
+                      <th class="font-semibold">Результат</th>
+                      <th class="font-semibold">Референс</th>
+                      <th class="font-semibold rounded-tr-lg">Интерпретация</th>
+                    </tr>
+                  </thead>
+                  <tbody id="sessionLabsTbody"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+
+          <!-- Правая колонка: вопрос, 4 варианта ответа и лабораторное пояснение -->
+          <div class="lg:col-span-6 space-y-5">
+            <div id="questionPanel" class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-6 space-y-5">
+              <div class="flex items-center justify-between gap-2 flex-wrap">
+                <span id="questionBadge" class="text-xs font-bold uppercase tracking-wider px-3 py-1 rounded-full bg-slate-100 text-slate-700"></span>
+                <span id="questionFocusBadge" class="text-xs font-semibold px-3 py-1 rounded-full bg-amber-50 text-amber-900 border border-amber-200"></span>
+              </div>
+
+              <h3 id="questionPrompt" class="text-base sm:text-lg font-bold text-slate-900 leading-snug"></h3>
+
+              <div id="questionOptionsContainer" class="space-y-2.5"></div>
+
+              <div id="explanationCard" class="hidden rounded-xl border p-4 space-y-2.5">
+                <div id="explanationVerdict" class="text-sm font-bold"></div>
+                <p id="explanationClinical" class="text-xs sm:text-sm leading-relaxed"></p>
+                <div class="pt-2 border-t border-current/15">
+                  <div class="text-xs font-bold uppercase tracking-wider opacity-85 mb-1">
+                    Лабораторное пояснение по показателям пациента
+                  </div>
+                  <p id="explanationLab" class="text-xs sm:text-sm leading-relaxed font-medium"></p>
+                </div>
+              </div>
+
+              <div class="pt-2 flex flex-wrap items-center justify-between gap-3">
+                <button
+                  id="btnAnswerQuestion"
+                  type="button"
+                  disabled
+                  class="px-5 py-2.5 rounded-xl bg-teal-600 text-white text-sm font-semibold hover:bg-teal-700 transition disabled:opacity-40"
+                >
+                  Ответить
+                </button>
+                <button
+                  id="btnNextStep"
+                  type="button"
+                  class="hidden px-5 py-2.5 rounded-xl bg-slate-900 text-white text-sm font-semibold hover:bg-slate-800 transition"
+                >
+                  Следующий вопрос
+                </button>
+              </div>
+            </div>
+
+            <!-- Экран итогов попытки -->
+            <div id="summaryPanel" class="hidden bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-6 space-y-4">
+              <div class="flex items-center justify-between gap-3 flex-wrap">
+                <h3 class="text-lg font-bold text-slate-900">Результат попытки</h3>
+                <span id="summaryScoreBadge" class="text-sm font-extrabold px-3.5 py-1 rounded-full bg-teal-100 text-teal-900"></span>
+              </div>
+              <p id="summaryText" class="text-sm text-slate-700 leading-relaxed"></p>
+              <div id="summarySyncText" class="text-xs px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-slate-700"></div>
+              <div class="flex flex-wrap gap-2.5 pt-2">
+                <button
+                  id="btnRetryAttempt"
+                  type="button"
+                  class="px-4 py-2.5 rounded-xl bg-teal-600 text-white text-xs sm:text-sm font-semibold hover:bg-teal-700 transition"
+                >
+                  Пройти заново
+                </button>
+                <button
+                  id="btnBackToCaseChoice"
+                  type="button"
+                  class="px-4 py-2.5 rounded-xl bg-slate-100 text-slate-800 text-xs sm:text-sm font-semibold hover:bg-slate-200 transition"
+                >
+                  К выбору кейса
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Видимый каталог 100 кейсов с поиском и карточками -->
+      <div id="caseCatalogSection" class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-6 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 class="text-base sm:text-lg font-bold text-slate-900">Каталог клинических кейсов</h2>
+            <p class="text-xs text-slate-500">Нажмите на карточку или кнопку «Начать кейс», чтобы сразу открыть разбор и лабораторию</p>
+          </div>
+          <span id="catalogShownBadge" class="text-xs font-semibold px-3 py-1 rounded-full bg-slate-100 text-slate-700">
+            Показано: 100
+          </span>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+          <input
+            id="catalogSearchInput"
+            type="text"
+            placeholder="Поиск по названию, диагнозу, профилю или анализу..."
+            class="md:col-span-2 rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500"
+          />
+          <button
+            id="btnResetCatalogFilter"
+            type="button"
+            class="rounded-xl border border-slate-300 bg-slate-50 hover:bg-slate-100 px-3.5 py-2.5 text-xs sm:text-sm font-semibold text-slate-700 transition"
+          >
+            Сбросить фильтры
+          </button>
+        </div>
+
+        <div id="caseCatalog" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4 max-h-[680px] overflow-y-auto pr-1"></div>
+      </div>
+
+      <!-- Недавние попытки студента на устройстве -->
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-6 space-y-3">
+        <h3 class="text-base font-bold text-slate-900">История попыток на этом устройстве</h3>
+        <div class="overflow-x-auto border border-slate-200 rounded-xl">
+          <table class="w-full text-left text-xs">
+            <thead class="bg-slate-50 text-slate-600">
+              <tr>
+                <th class="py-2.5 px-3 font-semibold">Дата</th>
+                <th class="py-2.5 px-3 font-semibold">Студент / Группа</th>
+                <th class="py-2.5 px-3 font-semibold">Кейс / Режим</th>
+                <th class="py-2.5 px-3 font-semibold">Результат</th>
+                <th class="py-2.5 px-3 font-semibold">Время</th>
+                <th class="py-2.5 px-3 font-semibold">Сохранение</th>
+              </tr>
+            </thead>
+            <tbody id="studentRecentAttemptsTbody" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== КАБИНЕТ ПРЕПОДАВАТЕЛЯ ==================== -->
+    <section id="teacherSection" class="hidden space-y-6">
+      <!-- Блок входа по PIN-коду -->
+      <div id="teacherPinCard" class="max-w-md mx-auto bg-white rounded-2xl border border-slate-200 shadow-sm p-6 space-y-4">
+        <div>
+          <h2 class="text-lg font-bold text-slate-900">Вход в кабинет преподавателя</h2>
+          <p class="text-xs sm:text-sm text-slate-500 mt-1">
+            PIN-код по умолчанию: <span class="font-mono font-semibold text-slate-700">2026</span>.
+          </p>
+        </div>
+        <div>
+          <label for="teacherPinInput" class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1.5">
+            PIN-код преподавателя
+          </label>
+          <input
+            id="teacherPinInput"
+            type="password"
+            placeholder="Введите PIN-код"
+            class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500"
+          />
+        </div>
+        <button
+          id="btnTeacherLogin"
+          type="button"
+          class="w-full py-2.5 rounded-xl bg-slate-900 text-white text-sm font-semibold hover:bg-slate-800 transition"
+        >
+          Открыть кабинет преподавателя
+        </button>
+      </div>
+
+      <!-- Рабочее пространство преподавателя -->
+      <div id="teacherWorkspace" class="hidden space-y-6">
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3">
+          <div class="flex flex-wrap items-center gap-2">
+            <button
+              id="btnTeacherTabAttempts"
+              type="button"
+              class="px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-teal-600 text-white transition"
+            >
+              Попытки и аналитика
+            </button>
+            <button
+              id="btnTeacherTabCases"
+              type="button"
+              class="px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition"
+            >
+              Управление кейсами (100)
+            </button>
+            <button
+              id="btnTeacherTabSettings"
+              type="button"
+              class="px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition"
+            >
+              Настройки и интеграции
+            </button>
+          </div>
+
+          <button
+            id="btnTeacherLogout"
+            type="button"
+            class="px-3.5 py-2 rounded-xl border border-slate-300 text-xs sm:text-sm font-semibold text-slate-700 hover:bg-slate-50"
+          >
+            Выйти
+          </button>
+        </div>
+
+        <!-- Вкладка 1: Попытки и аналитика -->
+        <div id="teacherPanelAttempts" class="space-y-5">
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
+              <div class="text-xs text-slate-500">Всего попыток</div>
+              <div id="kpiAttemptsTotal" class="text-2xl font-extrabold text-slate-900 mt-1">0</div>
+            </div>
+            <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
+              <div class="text-xs text-slate-500">Средний балл</div>
+              <div id="kpiAttemptsAvg" class="text-2xl font-extrabold text-teal-700 mt-1">0.0%</div>
+            </div>
+            <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
+              <div class="text-xs text-slate-500">Студентов в журнале</div>
+              <div id="kpiStudentsCount" class="text-2xl font-extrabold text-slate-900 mt-1">0</div>
+            </div>
+            <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
+              <div class="text-xs text-slate-500">Кейсов в банке</div>
+              <div id="kpiCasesCount" class="text-2xl font-extrabold text-indigo-700 mt-1">100</div>
+            </div>
+          </div>
+
+          <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <h3 class="text-base font-bold text-slate-900">Журнал попыток студентов</h3>
+              <div class="flex flex-wrap gap-2">
+                <button
+                  id="btnSyncSheetsNow"
+                  type="button"
+                  class="px-3.5 py-2 rounded-xl bg-indigo-600 text-white text-xs font-semibold hover:bg-indigo-700 transition"
+                >
+                  Загрузить из Google Sheets (doGet)
+                </button>
+                <button
+                  id="btnExportAttemptsCsv"
+                  type="button"
+                  class="px-3.5 py-2 rounded-xl border border-slate-300 bg-white text-slate-800 text-xs font-semibold hover:bg-slate-50 transition"
+                >
+                  Экспорт попыток (CSV)
+                </button>
+              </div>
+            </div>
+
+            <div class="overflow-x-auto border border-slate-200 rounded-xl">
+              <table class="w-full text-left text-xs">
+                <thead class="bg-slate-50 text-slate-600">
+                  <tr>
+                    <th class="py-2.5 px-3 font-semibold">Дата</th>
+                    <th class="py-2.5 px-3 font-semibold">Студент</th>
+                    <th class="py-2.5 px-3 font-semibold">Группа</th>
+                    <th class="py-2.5 px-3 font-semibold">Кейс / Режим</th>
+                    <th class="py-2.5 px-3 font-semibold">Результат</th>
+                    <th class="py-2.5 px-3 font-semibold">Время</th>
+                    <th class="py-2.5 px-3 font-semibold">Статус</th>
+                  </tr>
+                </thead>
+                <tbody id="teacherAttemptsTbody" class="divide-y divide-slate-100"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <!-- Вкладка 2: Управление кейсами -->
+        <div id="teacherPanelCases" class="hidden bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-sm space-y-5">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <h3 class="text-base font-bold text-slate-900">Редактор и импорт/экспорт банка кейсов</h3>
+            <div class="flex flex-wrap gap-2">
+              <button
+                id="btnAddCaseItem"
+                type="button"
+                class="px-3.5 py-2 rounded-xl bg-emerald-600 text-white text-xs font-semibold hover:bg-emerald-700 transition"
+              >
+                + Добавить кейс
+              </button>
+              <button
+                id="btnDeleteCaseItem"
+                type="button"
+                class="px-3.5 py-2 rounded-xl bg-rose-600 text-white text-xs font-semibold hover:bg-rose-700 transition"
+              >
+                Удалить кейс
+              </button>
+              <button
+                id="btnResetDefaultBank"
+                type="button"
+                class="px-3.5 py-2 rounded-xl border border-amber-300 bg-amber-50 text-amber-900 text-xs font-semibold hover:bg-amber-100 transition"
+              >
+                Сбросить к 100 кейсам
+              </button>
+              <button
+                id="btnExportCasesJson"
+                type="button"
+                class="px-3.5 py-2 rounded-xl border border-slate-300 bg-white text-slate-800 text-xs font-semibold hover:bg-slate-50 transition"
+              >
+                Экспорт JSON
+              </button>
+              <label class="px-3.5 py-2 rounded-xl border border-teal-300 bg-teal-50 text-teal-900 text-xs font-semibold hover:bg-teal-100 transition cursor-pointer">
+                Импорт JSON
+                <input id="fileImportCasesJson" type="file" accept=".json,application/json" class="hidden" />
+              </label>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-4 items-end">
+            <div class="md:col-span-2">
+              <label for="teacherCaseEditorSelect" class="block text-xs font-semibold text-slate-600 mb-1">
+                Выберите кейс для редактирования
+              </label>
+              <select
+                id="teacherCaseEditorSelect"
+                class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm"
+              ></select>
+            </div>
+            <button
+              id="btnSaveEditedCase"
+              type="button"
+              class="px-4 py-2.5 rounded-xl bg-teal-600 text-white text-sm font-semibold hover:bg-teal-700 transition"
+            >
+              Сохранить изменения кейса
+            </button>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div>
+              <label for="editTitleInput" class="block text-xs font-semibold text-slate-600 mb-1">Название кейса</label>
+              <input id="editTitleInput" type="text" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
+            </div>
+            <div>
+              <label for="editSpecialtyInput" class="block text-xs font-semibold text-slate-600 mb-1">Профиль</label>
+              <input id="editSpecialtyInput" type="text" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
+            </div>
+          </div>
+
+          <div>
+            <label for="editVignetteInput" class="block text-xs font-semibold text-slate-600 mb-1">Клиническая виньетка пациента</label>
+            <textarea id="editVignetteInput" rows="3" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"></textarea>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div>
+              <label for="editHistoryInput" class="block text-xs font-semibold text-slate-600 mb-1">Анамнез</label>
+              <textarea id="editHistoryInput" rows="2" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"></textarea>
+            </div>
+            <div>
+              <label for="editInstrumentalInput" class="block text-xs font-semibold text-slate-600 mb-1">Осмотр и инструментальные данные</label>
+              <textarea id="editInstrumentalInput" rows="2" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"></textarea>
+            </div>
+          </div>
+
+          <div>
+            <label for="editLabsJsonInput" class="block text-xs font-semibold text-slate-600 mb-1">
+              Лабораторные показатели (JSON-массив: name, value, ref, status)
+            </label>
+            <textarea id="editLabsJsonInput" rows="5" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs font-mono"></textarea>
+          </div>
+        </div>
+
+        <!-- Вкладка 3: Настройки и интеграции -->
+        <div id="teacherPanelSettings" class="hidden bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-sm space-y-4">
+          <h3 class="text-base font-bold text-slate-900">Настройки доступа и внешних интеграций</h3>
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div>
+              <label for="cfgTeacherPin" class="block text-xs font-semibold text-slate-600 mb-1">PIN-код преподавателя</label>
+              <input id="cfgTeacherPin" type="text" class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm font-mono" />
+            </div>
+            <div>
+              <label for="cfgScriptToken" class="block text-xs font-semibold text-slate-600 mb-1">Токен Google Apps Script</label>
+              <input id="cfgScriptToken" type="text" class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm font-mono" />
+            </div>
+            <div class="md:col-span-2">
+              <label for="cfgScriptUrl" class="block text-xs font-semibold text-slate-600 mb-1">URL веб-приложения Google Apps Script (/exec)</label>
+              <input id="cfgScriptUrl" type="text" class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-xs font-mono" />
+            </div>
+            <div>
+              <label for="cfgSupabaseUrl" class="block text-xs font-semibold text-slate-600 mb-1">Supabase URL (опционально)</label>
+              <input id="cfgSupabaseUrl" type="text" placeholder="https://xxxx.supabase.co" class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-xs font-mono" />
+            </div>
+            <div>
+              <label for="cfgSupabaseAnonKey" class="block text-xs font-semibold text-slate-600 mb-1">Supabase Anon Key (опционально)</label>
+              <input id="cfgSupabaseAnonKey" type="text" placeholder="eyJ..." class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-xs font-mono" />
+            </div>
+          </div>
+          <div class="pt-2">
+            <button
+              id="btnSaveSettings"
+              type="button"
+              class="px-5 py-2.5 rounded-xl bg-slate-900 text-white text-sm font-semibold hover:bg-slate-800 transition"
+            >
+              Сохранить настройки
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="bg-white border-t border-slate-200 py-4 text-center text-xs text-slate-500">
+    Клинический тренажёр по внутренним болезням • 100 кейсов • 500 вопросов с лабораторным разбором
+  </footer>
+
+  <script>
+    // =========================================================================
+    // 1. КОНФИГУРАЦИЯ И КЛЮЧИ ХРАНЕНИЯ
+    // =========================================================================
+    const STORAGE_KEYS = {
+      CASES: 'med100_cases_bank_v4',
+      ATTEMPTS: 'med100_attempts_v4',
+      SETTINGS: 'med100_settings_v4',
+      STUDENT: 'med100_student_v4'
+    };
+
+    const DEFAULT_PIN = '1126';
+    const DEFAULT_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbw4e9jfRF7L2DDfCVB3n3ERqUqjMFkNmJuL3fUSGEPXIXl3Je6IRezev9PtYXy4pOKnxQ/exec';
+    const DEFAULT_SCRIPT_TOKEN = 'MED50_2026';
+
+    const SPECIALTIES_LIST = [
+      'Кардиология',
+      'Пульмонология',
+      'Гастроэнтерология',
+      'Эндокринология',
+      'Гематология',
+      'Нефрология',
+      'Неврология',
+      'Инфекционные болезни',
+      'Ревматология',
+      'Хирургия'
+    ];
+
+    // =========================================================================
+    // 2. БАНК ИЗ 100 УНИКАЛЬНЫХ КЛИНИЧЕСКИХ КЕЙСОВ (500 УНИКАЛЬНЫХ ВОПРОСОВ)
+    // =========================================================================
+    const SEED_SCENARIOS = [
+      {
+        title: 'Острый инфаркт миокарда с подъёмом ST нижней стенки и ростом hs-cTnI',
+        specialty: 'Кардиология',
+        patient: 'Мужчина, 58 лет',
+        onset: '2 часа назад',
+        complaint: 'давящая загрудинная боль с иррадиацией в левую руку, холодный пот, тошнота',
+        history: 'артериальная гипертензия 10 лет, дислипидемия, курение 25 пачка-лет',
+        exam: 'АД 102/68 мм рт. ст., ЧСС 62/мин, ЭКГ: подъём ST в II, III, aVF',
+        labs: [
+          { name: 'Высокочувствительный тропонин I (hs-cTnI)', value: '1480 нг/л', ref: '< 26 нг/л', status: 'Резко повышен' },
+          { name: 'КФК-МВ масса', value: '44.5 нг/мл', ref: '< 5.0 нг/мл', status: 'Повышена' },
+          { name: 'NT-proBNP', value: '620 пг/мл', ref: '< 125 пг/мл', status: 'Повышен' },
+          { name: 'ЛПНП', value: '4.3 ммоль/л', ref: '< 3.0 ммоль/л', status: 'Повышен' },
+          { name: 'Калий сыворотки (K+)', value: '4.1 ммоль/л', ref: '3.5–5.1 ммоль/л', status: 'Норма' }
+        ],
+        syndrome: 'Острый коронарный синдром с подъёмом ST (STEMI) и миокардиальным некрозом',
+        labFocus: 'hs-cTnI 1480 нг/л и КФК-МВ 44.5 нг/мл подтверждают некроз миокарда, а NT-proBNP 620 пг/мл отражает гемодинамическую нагрузку желудочков',
+        workup: 'Экстренная коронароангиография с первичным ЧКВ и серийный контроль hs-cTnI',
+        therapy: 'Двойная антитромботическая терапия, антикоагуляция, высокоинтенсивный статин и реперфузия',
+        monitoring: 'Серийный hs-cTnI, ЭКГ, электролиты (K+ 4.1 ммоль/л) и эхокардиография'
+      },
+      {
+        title: 'Декомпенсация ХСН со сниженной ФВ ЛЖ и функциональным дефицитом железа',
+        specialty: 'Кардиология',
+        patient: 'Мужчина, 64 года',
+        onset: '3 недели',
+        complaint: 'одышка при минимальной нагрузке и лёжа, отёки голеней к вечеру',
+        history: 'инфаркт миокарда 2 года назад, ФВ ЛЖ 32% по ЭхоКГ',
+        exam: 'АД 116/72 мм рт. ст., ЧСС 84/мин, влажные хрипы в нижних отделах лёгких, отёки голеней',
+        labs: [
+          { name: 'NT-proBNP', value: '3450 пг/мл', ref: '< 125 пг/мл', status: 'Резко повышен' },
+          { name: 'Ферритин сыворотки', value: '42 нг/мл', ref: '15–150 нг/мл', status: 'Функциональный дефицит при ХСН' },
+          { name: 'Насыщение трансферрина (TSAT)', value: '13%', ref: '20–50%', status: 'Снижено (<20%)' },
+          { name: 'Креатинин / рСКФ', value: '124 мкмоль/л / 56 мл/мин/1.73 м²', ref: 'рСКФ ≥ 90 мл/мин', status: 'Снижена (G3a)' },
+          { name: 'Калий сыворотки (K+)', value: '4.6 ммоль/л', ref: '3.5–5.1 ммоль/л', status: 'Норма' }
+        ],
+        syndrome: 'Декомпенсация хронической сердечной недостаточности с дефицитом железа',
+        labFocus: 'NT-proBNP 3450 пг/мл подтверждает выраженный застой/растяжение камер сердца, а TSAT 13% при ферритине 42 нг/мл (<100 нг/мл при ХСН) выявляет дефицит железа',
+        workup: 'Оценка водного баланса, контроля электролитов и функции почек (рСКФ 56 мл/мин/1.73 м², K+ 4.6 ммоль/л)',
+        therapy: 'Базовая квадротерапия ХСН, петлевой диуретик при застое и восполнение железа при сидеропении',
+        monitoring: 'NT-proBNP, креатинин/рСКФ, K+, масса тела и статус железа'
+      },
+      {
+        title: 'Тахисистолическая фибрилляция предсердий на фоне гипертиреоза и гипокалиемии',
+        specialty: 'Кардиология',
+        patient: 'Женщина, 45 лет',
+        onset: '6 часов',
+        complaint: 'ощущение хаотичного сердцебиения, перебоев в груди, тревожность, потливость',
+        history: 'похудела на 5 кг за 2 месяца, тремор кистей, непереносимость жары',
+        exam: 'АД 148/82 мм рт. ст., ЧСС 136/мин, ритм неправильный, ЭКГ: фибрилляция предсердий',
+        labs: [
+          { name: 'ТТГ', value: '< 0.01 мМЕ/л', ref: '0.4–4.0 мМЕ/л', status: 'Подавлен' },
+          { name: 'Свободный Т4', value: '38.2 пмоль/л', ref: '10.3–24.5 пмоль/л', status: 'Резко повышен' },
+          { name: 'Калий сыворотки (K+)', value: '3.2 ммоль/л', ref: '3.5–5.1 ммоль/л', status: 'Гипокалиемия' },
+          { name: 'Магний сыворотки (Mg2+)', value: '0.62 ммоль/л', ref: '0.70–1.05 ммоль/л', status: 'Снижен' },
+          { name: 'hs-cTnI', value: '14 нг/л', ref: '< 16 нг/л', status: 'Норма' }
+        ],
+        syndrome: 'Фибрилляция предсердий, спровоцированная манифестным тиреотоксикозом и электролитным дефицитом',
+        labFocus: 'ТТГ < 0.01 мМЕ/л и св. Т4 38.2 пмоль/л доказывают тиреотоксикоз, а K+ 3.2 ммоль/л и Mg2+ 0.62 ммоль/л усиливают предсердную эктопию при нормальном hs-cTnI 14 нг/л',
+        workup: 'Оценка тромбоэмболического риска и антикоагуляция по показаниям, УЗИ/сцинтиграфия щитовидной железы',
+        therapy: 'Контроль ЧСС, коррекция K+ (3.2 ммоль/л) и Mg2+ (0.62 ммоль/л) и тиреостатическая терапия',
+        monitoring: 'Нормализация K+ и Mg2+, контроль ЧСС, св. Т4 и ТТГ'
+      },
+      {
+        title: 'Тромбоэмболия лёгочной артерии с повышением D-димера, NT-proBNP и тропонина',
+        specialty: 'Кардиология',
+        patient: 'Женщина, 52 года',
+        onset: '12 часов',
+        complaint: 'внезапная одышка в покое, плевральная боль слева, тахикардия',
+        history: 'иммобилизация после операции на голени 10 дней назад, приём КОК',
+        exam: 'АД 114/74 мм рт. ст., ЧСС 112/мин, ЧД 26/мин, SpO2 90%, отёк левой голени',
+        labs: [
+          { name: 'D-димер', value: '4850 нг/мл FEU', ref: '< 500 нг/мл', status: 'Резко повышен' },
+          { name: 'NT-proBNP', value: '1890 пг/мл', ref: '< 125 пг/мл', status: 'Повышен (перегрузка ПЖ)' },
+          { name: 'hs-cTnI', value: '74 нг/л', ref: '< 16 нг/л', status: 'Повышен' },
+          { name: 'Лактат крови', value: '2.4 ммоль/л', ref: '0.5–2.0 ммоль/л', status: 'Умеренно повышен' },
+          { name: 'Креатинин / рСКФ', value: '84 мкмоль/л / 75 мл/мин/1.73 м²', ref: 'рСКФ ≥ 90 мл/мин', status: 'Умеренно снижена' }
+        ],
+        syndrome: 'Острая ТЭЛА с признаками перегрузки правых отделов сердца и гипоксемией',
+        labFocus: 'D-димер 4850 нг/мл FEU вместе с NT-proBNP 1890 пг/мл и hs-cTnI 74 нг/л указывает на тромбоэмболию и гемодинамическую нагрузку на правый желудочек',
+        workup: 'КТ-ангиография лёгочных артерий и ЭхоКГ для стратификации риска',
+        therapy: 'Немедленная антикоагуляция и кислородотерапия при SpO2 90%',
+        monitoring: 'Гемодинамика, SpO2, лактат (2.4 ммоль/л), тропонин и функция почек (рСКФ 75 мл/мин/1.73 м²)'
+      },
+      {
+        title: 'Гипертонический криз с гипертензивным нефроповреждением и альбуминурией',
+        specialty: 'Кардиология',
+        patient: 'Мужчина, 55 лет',
+        onset: '4 часа',
+        complaint: 'интенсивная затылочная головная боль, мелькание «мушек» перед глазами, тошнота',
+        history: 'нерегулярный приём антигипертензивных препаратов, избыток соли в рационе',
+        exam: 'АД 212/124 мм рт. ст., ЧСС 92/мин, сознание ясное, ангиопатия сетчатки',
+        labs: [
+          { name: 'Креатинин / рСКФ', value: '132 мкмоль/л / 54 мл/мин/1.73 м²', ref: 'рСКФ ≥ 90 мл/мин', status: 'Снижена' },
+          { name: 'UACR (альбумин/креатинин мочи)', value: '145 мг/г', ref: '< 30 мг/г', status: 'Альбуминурия (A2)' },
+          { name: 'Калий / Натрий', value: '3.9 ммоль/л / 143 ммоль/л', ref: '3.5–5.1 / 136–145', status: 'Норма' },
+          { name: 'hs-cTnI', value: '19 нг/л', ref: '< 26 нг/л', status: 'Норма' },
+          { name: 'Глюкоза плазмы', value: '6.1 ммоль/л', ref: '3.9–6.0 ммоль/л', status: 'Погранично повышена' }
+        ],
+        syndrome: 'Острое повышение АД с поражением органов-мишеней (почки, сетчатка, ЦНС)',
+        labFocus: 'Креатинин 132 мкмоль/л (рСКФ 54 мл/мин/1.73 м²) и UACR 145 мг/г отражают гипертензивное поражение почек при нормальном hs-cTnI 19 нг/л',
+        workup: 'Контроль АД, ЭКГ, ЭхоКГ и неврологический осмотр',
+        therapy: 'Контролируемое титрованное снижение АД и возобновление базисной антигипертензивной терапии',
+        monitoring: 'Повторная оценка креатинина, рСКФ, электролитов и UACR'
+      },
+      {
+        title: 'Внебольничная бактериальная пневмония с нейтрофильным сдвигом, СРБ и прокальцитонином',
+        specialty: 'Пульмонология',
+        patient: 'Мужчина, 42 года',
+        onset: '3 дня',
+        complaint: 'озноб, лихорадка до 39.1 °C, кашель с гнойной/ржавой мокротой, боль в груди справа при вдохе',
+        history: 'курит 15 лет, вакцинация от пневмококка не проводилась',
+        exam: 'ЧД 24/мин, SpO2 93%, притупление и бронхиальное дыхание над нижней долей правого лёгкого, рентген: инфильтрация',
+        labs: [
+          { name: 'Лейкоциты (WBC)', value: '17.8 × 10⁹/л', ref: '4.0–9.0 × 10⁹/л', status: 'Лейкоцитоз' },
+          { name: 'Нейтрофилы (палочкоядерные / сегментоядерные)', value: '14% / 72%', ref: '1–6% / 47–72%', status: 'Сдвиг влево' },
+          { name: 'C-реактивный белок (СРБ)', value: '164 мг/л', ref: '< 5 мг/л', status: 'Резко повышен' },
+          { name: 'Прокальцитонин (PCT)', value: '1.85 нг/мл', ref: '< 0.10 нг/мл', status: 'Повышен (бактериальный профиль)' },
+          { name: 'Креатинин / Мочевина', value: '88 мкмоль/л / 5.2 ммоль/л', ref: '62–115 / 2.5–8.3', status: 'Норма' }
+        ],
+        syndrome: 'Внебольничная бактериальная пневмония',
+        labFocus: 'Лейкоцитоз 17.8 × 10⁹/л со сдвигом влево 14%, СРБ 164 мг/л и прокальцитонин 1.85 нг/мл подтверждают бактериальное воспаление',
+        workup: 'Пульсоксиметрия, при необходимости газы крови и микробиологическое исследование мокроты/гемокультур',
+        therapy: 'Раннее назначение эмпирической антибактериальной терапии и симптоматическая поддержка',
+        monitoring: 'Снижение СРБ и лейкоцитов через 48–72 часа, SpO2, ЧД и температура'
+      },
+      {
+        title: 'Обострение ХОБЛ с хронической гиперкапнией и компенсаторным повышением бикарбоната',
+        specialty: 'Пульмонология',
+        patient: 'Мужчина, 66 лет',
+        onset: '4 дня',
+        complaint: 'усиление одышки, больше слизисто-гнойной мокроты, свистящее дыхание',
+        history: 'ХОБЛ GOLD III, стаж курения 40 пачка-лет, ингаляционная терапия',
+        exam: 'ЧД 26/мин, SpO2 88% на воздухе, удлинённый выдох, диффузные сухие свистящие хрипы',
+        labs: [
+          { name: 'Газы крови: pH / PaCO2 / HCO3-', value: '7.36 / 54 мм рт. ст. / 30 ммоль/л', ref: '7.35–7.45 / 35–45 / 22–26', status: 'Хроническая гиперкапния с компенсацией' },
+          { name: 'Лейкоциты', value: '12.1 × 10⁹/л', ref: '4.0–9.0 × 10⁹/л', status: 'Умеренный лейкоцитоз' },
+          { name: 'C-реактивный белок (СРБ)', value: '42 мг/л', ref: '< 5 мг/л', status: 'Повышен' },
+          { name: 'Эозинофилы крови', value: '0.18 × 10⁹/л', ref: '< 0.30 × 10⁹/л', status: 'Умеренно' },
+          { name: 'Гемоглобин', value: '166 г/л', ref: '130–170 г/л', status: 'Верхняя граница нормы' }
+        ],
+        syndrome: 'Тяжёлое обострение ХОБЛ с гиперкапнической дыхательной недостаточностью',
+        labFocus: 'PaCO2 54 мм рт. ст. и HCO3- 30 ммоль/л при pH 7.36 отражают хроническую гиперкапнию с почечной компенсацией, а СРБ 42 мг/л — воспалительный компонент',
+        workup: 'Контроль газов крови при титровании кислорода и рентгенография ОГК',
+        therapy: 'Дозированный кислород (цель SpO2 88–92%), бронходилататоры короткого действия, системные ГКС и антибиотик при показаниях',
+        monitoring: 'pH, PaCO2 (риск нарастания гиперкапнии), SpO2 и СРБ'
+      },
+      {
+        title: 'Обострение бронхиальной астмы с эозинофилией, высоким IgE и FeNO',
+        specialty: 'Пульмонология',
+        patient: 'Женщина, 29 лет',
+        onset: '18 часов',
+        complaint: 'приступы удушья, стеснение в груди, ночной кашель при контакте с пылью',
+        history: 'атопическая бронхиальная астма, аллергический ринит, нерегулярная базисная терапия',
+        exam: 'ЧД 25/мин, SpO2 92%, сухие свистящие хрипы на вдохе и выдохе',
+        labs: [
+          { name: 'Эозинофилы крови', value: '0.68 × 10⁹/л (8.5%)', ref: '< 0.30 × 10⁹/л (1–5%)', status: 'Эозинофилия' },
+          { name: 'Общий IgE', value: '490 МЕ/мл', ref: '< 100 МЕ/мл', status: 'Резко повышен' },
+          { name: 'FeNO', value: '58 ppb', ref: '< 25 ppb', status: 'Повышен (T2-воспаление)' },
+          { name: 'C-реактивный белок (СРБ)', value: '6 мг/л', ref: '< 5 мг/л', status: 'Пограничный' },
+          { name: 'Лейкоциты', value: '8.0 × 10⁹/л', ref: '4.0–9.0 × 10⁹/л', status: 'Норма' }
+        ],
+        syndrome: 'Обострение бронхиальной астмы с эозинофильным воспалением',
+        labFocus: 'Эозинофилы 0.68 × 10⁹/л, общий IgE 490 МЕ/мл и FeNO 58 ppb подтверждают T2-воспаление при нормальных лейкоцитах 8.0 × 10⁹/л',
+        workup: 'Пикфлоуметрия/спирометрия после купирования острого бронхоспазма и аллергологическая оценка',
+        therapy: 'Ингаляционные бронходилататоры короткого действия, системные ГКС при обострении и переход на регулярную ИГКС-содержащую терапию',
+        monitoring: 'SpO2, пиковая скорость выдоха, FeNO и эозинофилы'
+      },
+      {
+        title: 'Экссудативный парапневмонический плевральный выпот по критериям Лайта',
+        specialty: 'Пульмонология',
+        patient: 'Мужчина, 47 лет',
+        onset: '6 дней',
+        complaint: 'лихорадка до 38.4 °C, одышка при ходьбе, тупая боль в левом боку',
+        history: 'недавно лечился по поводу пневмонии',
+        exam: 'SpO2 94%, укорочение перкуторного звука и ослабление дыхания в нижних отделах слева',
+        labs: [
+          { name: 'Белок плевральной жидкости / сыворотки', value: '46 г/л / 68 г/л (0.68)', ref: '< 0.50 для транссудата', status: 'Экссудат (>0.5)' },
+          { name: 'ЛДГ плевральной жидкости / сыворотки', value: '390 Ед/л / 210 Ед/л (1.86)', ref: '< 0.60 для транссудата', status: 'Экссудат (>0.6)' },
+          { name: 'C-реактивный белок (СРБ)', value: '138 мг/л', ref: '< 5 мг/л', status: 'Резко повышен' },
+          { name: 'Глюкоза плевральной жидкости', value: '3.6 ммоль/л', ref: 'близко к гликемии крови', status: 'Умеренно снижена' },
+          { name: 'Лейкоциты крови', value: '15.2 × 10⁹/л', ref: '4.0–9.0 × 10⁹/л', status: 'Лейкоцитоз' }
+        ],
+        syndrome: 'Экссудативный плеврит воспалительной природы',
+        labFocus: 'Соотношение белка 0.68 (>0.5) и ЛДГ 1.86 (>0.6) по критериям Лайта доказывают экссудат, а СРБ 138 мг/л и лейкоциты 15.2 × 10⁹/л указывают на инфекционно-воспалительный генез',
+        workup: 'УЗИ плевральной полости, посев и цитология плевральной жидкости',
+        therapy: 'Антибактериальная терапия и торакоцентез/дренирование по показаниям',
+        monitoring: 'СРБ, лейкоциты, глюкоза/pH плевральной жидкости и УЗИ/рентген-контроль'
+      },
+      {
+        title: 'Саркоидоз / гранулематозное поражение лёгких с повышением АПФ и гиперкальциурией',
+        specialty: 'Пульмонология',
+        patient: 'Женщина, 37 лет',
+        onset: '3 месяца',
+        complaint: 'сухой кашель, одышка при подъёме в гору, узловатая эритема на голенях',
+        history: 'не курила, по рентгену — двусторонняя лимфаденопатия корней лёгких',
+        exam: 'SpO2 96%, болезненные эритематозные узлы на передней поверхности голеней',
+        labs: [
+          { name: 'Ангиотензинпревращающий фермент (АПФ)', value: '112 Ед/л', ref: '20–70 Ед/л', status: 'Повышен' },
+          { name: 'Кальций общий сыворотки', value: '2.54 ммоль/л', ref: '2.15–2.55 ммоль/л', status: 'Верхняя граница нормы' },
+          { name: 'Кальций в суточной моче', value: '8.9 ммоль/сут', ref: '2.5–7.5 ммоль/сут', status: 'Гиперкальциурия' },
+          { name: 'C-реактивный белок (СРБ)', value: '24 мг/л', ref: '< 5 мг/л', status: 'Повышен' },
+          { name: 'Лимфоциты крови', value: '1.3 × 10⁹/л', ref: '1.2–3.0 × 10⁹/л', status: 'Норма' }
+        ],
+        syndrome: 'Гранулематозное поражение лёгких и кожи (саркоидоз)',
+        labFocus: 'Повышение АПФ до 112 Ед/л и гиперкальциурия 8.9 ммоль/сут (экстраренальный синтез кальцитриола гранулёмами) согласуются с саркоидозом',
+        workup: 'КТ грудной клетки высокого разрешения, ФВД/DLCO и контроль кальция крови/мочи',
+        therapy: 'Наблюдение или системные ГКС при выраженных симптомах, снижении функции лёгких или нарушении кальциевого обмена',
+        monitoring: 'АПФ, кальций крови/суточной мочи, СРБ и ФВД'
+      },
+      {
+        title: 'Лекарственно-токсическое гепатоцеллюлярное поражение печени с ростом АЛТ/АСТ и МНО',
+        specialty: 'Гастроэнтерология',
+        patient: 'Женщина, 27 лет',
+        onset: '5 дней',
+        complaint: 'тошнота, потемнение мочи, обесцвечивание стула, слабость',
+        history: 'принимала высокие дозы парацетамола и БАДы для похудения',
+        exam: 'субиктеричность склер, печень +2 см, чувствительная при пальпации; УЗИ: обструкции протоков нет',
+        labs: [
+          { name: 'АЛТ', value: '1420 Ед/л', ref: '< 34 Ед/л', status: 'Резко повышена (>40×ВГН)' },
+          { name: 'АСТ', value: '1180 Ед/л', ref: '< 31 Ед/л', status: 'Резко повышена' },
+          { name: 'Билирубин общий / прямой', value: '96 мкмоль/л / 68 мкмоль/л', ref: '3.4–20.5 / < 5.0', status: 'Гипербилирубинемия' },
+          { name: 'Щелочная фосфатаза (ЩФ)', value: '118 Ед/л', ref: '35–104 Ед/л', status: 'Незначительно повышена' },
+          { name: 'МНО / Альбумин', value: '1.18 / 41 г/л', ref: '0.85–1.15 / 35–50 г/л', status: 'МНО погранично повышено' }
+        ],
+        syndrome: 'Острый гепатоцеллюлярный (цитолитический) лекарственно-индуцированный гепатит',
+        labFocus: 'АЛТ 1420 Ед/л и АСТ 1180 Ед/л при умеренной ЩФ 118 Ед/л подтверждают цитолиз, а МНО 1.18 требует контроля синтетической функции печени',
+        workup: 'Маркеры острых вирусных гепатитов A/B/C и динамический контроль МНО/билирубина/трансаминаз',
+        therapy: 'Немедленная отмена гепатотоксичных средств и БАДов, поддерживающее наблюдение или антидот по показаниям',
+        monitoring: 'МНО, билирубин, АЛТ/АСТ и признаки печёночной энцефалопатии'
+      },
+      {
+        title: 'Острый панкреатит с резким повышением липазы и амилазы крови',
+        specialty: 'Гастроэнтерология',
+        patient: 'Мужчина, 43 года',
+        onset: '8 часов',
+        complaint: 'сильная опоясывающая боль в эпигастрии с иррадиацией в спину, неукротимая рвота',
+        history: 'жирная пища и алкоголь накануне, ранее эпизоды желчной колики',
+        exam: 'АД 114/72 мм рт. ст., ЧСС 102/мин, болезненность в эпигастрии и левом подреберье',
+        labs: [
+          { name: 'Липаза сыворотки', value: '1260 Ед/л', ref: '13–60 Ед/л', status: '>20×ВГН (подтверждает панкреатит)' },
+          { name: 'Амилаза сыворотки', value: '890 Ед/л', ref: '28–100 Ед/л', status: 'Резко повышена' },
+          { name: 'C-реактивный белок (СРБ)', value: '64 мг/л', ref: '< 5 мг/л', status: 'Повышен' },
+          { name: 'Глюкоза / Кальций', value: '7.6 ммоль/л / 2.24 ммоль/л', ref: '3.9–6.0 / 2.15–2.55', status: 'Глюкоза ↑, Ca в норме' },
+          { name: 'Триглицериды', value: '2.1 ммоль/л', ref: '< 1.7 ммоль/л', status: 'Умеренно повышены' }
+        ],
+        syndrome: 'Острый панкреатит',
+        labFocus: 'Липаза 1260 Ед/л (>3×ВГН) и амилаза 890 Ед/л подтверждают острый панкреатит, а СРБ 64 мг/л отражает воспалительную активность',
+        workup: 'УЗИ ОБП для оценки желчевыводящих путей и контроль СРБ через 48 часов',
+        therapy: 'Внутривенное сбалансированное восполнение жидкости, обезболивание и раннее энтеральное питание по переносимости',
+        monitoring: 'СРБ, креатинин, гематокрит, электролиты и глюкоза'
+      },
+      {
+        title: 'Кровотечение из верхних отделов ЖКТ с анемией и ростом мочевины',
+        specialty: 'Гастроэнтерология',
+        patient: 'Мужчина, 60 лет',
+        onset: '1 день',
+        complaint: 'мелена (чёрный стул), головокружение при вставании, слабость',
+        history: 'длительный приём АСК и диклофенака',
+        exam: 'АД 98/60 мм рт. ст., ЧСС 108/мин, бледность кожи и слизистых',
+        labs: [
+          { name: 'Гемоглобин (Hb)', value: '84 г/л', ref: '130–170 г/л', status: 'Анемия кровопотери' },
+          { name: 'Мочевина / Креатинин', value: '14.8 ммоль/л / 98 мкмоль/л', ref: '2.5–8.3 / 62–115', status: 'Мочевина ↑ (всасывание крови/гиповолемия)' },
+          { name: 'Гематокрит', value: '25%', ref: '39–50%', status: 'Снижен' },
+          { name: 'МНО', value: '1.12', ref: '0.85–1.15', status: 'Норма' },
+          { name: 'Лактат крови', value: '2.2 ммоль/л', ref: '0.5–2.0 ммоль/л', status: 'Незначительно повышен' }
+        ],
+        syndrome: 'Острое кровотечение из верхних отделов ЖКТ с постгеморрагической анемией',
+        labFocus: 'Hb 84 г/л, гематокрит 25% и повышение мочевины 14.8 ммоль/л при нормальном креатинине 98 мкмоль/л характерны для кровотечения из верхних отделов ЖКТ и гиповолемии',
+        workup: 'Экстренная/ранняя ЭГДС после стабилизации гемодинамики',
+        therapy: 'Инфузионная ресусцитация, высокие дозы ИПП, отмена НПВП и трансфузия эритроцитов по показаниям',
+        monitoring: 'Серийный Hb, гематокрит, АД/ЧСС, мочевина и лактат'
+      },
+      {
+        title: 'Целиакия с антителами tTG-IgA+, железодефицитом и гипокальциемией',
+        specialty: 'Гастроэнтерология',
+        patient: 'Женщина, 31 год',
+        onset: '8 месяцев',
+        complaint: 'неустойчивый кашицеобразный стул, вздутие, утомляемость, похудение на 4 кг',
+        history: 'рефрактерная анемия в прошлом, связь симптомов с глютенсодержащими продуктами',
+        exam: 'АД 108/68 мм рт. ст., метеоризм, умеренная болезненность вокруг пупка',
+        labs: [
+          { name: 'Антитела к тканевой трансглутаминазе (tTG-IgA)', value: '145 Ед/мл', ref: '< 10 Ед/мл', status: 'Резко повышены' },
+          { name: 'Общий IgA сыворотки', value: '2.1 г/л', ref: '0.7–4.0 г/л', status: 'Норма' },
+          { name: 'Гемоглобин / Ферритин', value: '96 г/л / 9 нг/мл', ref: '120–160 / 15–150', status: 'Железодефицит' },
+          { name: 'Кальций общий / Витамин 25(OH)D', value: '2.04 ммоль/л / 24 нмоль/л', ref: '2.15–2.55 / 75–250', status: 'Гипокальциемия и дефицит витамина D' },
+          { name: 'Альбумин', value: '35 г/л', ref: '35–50 г/л', status: 'Нижняя граница нормы' }
+        ],
+        syndrome: 'Синдром мальабсорбции при целиакии с дефицитом железа, кальция и витамина D',
+        labFocus: 'Высокий tTG-IgA 145 Ед/мл при нормальном общем IgA 2.1 г/л вместе с ферритином 9 нг/мл, кальцием 2.04 ммоль/л и витамином D 24 нмоль/л подтверждает мальабсорбцию',
+        workup: 'ЭГДС с биопсией слизистой ДПК (оценка атрофии ворсинок)',
+        therapy: 'Пожизненная безглютеновая диета и восполнение железа, кальция и витамина D',
+        monitoring: 'tTG-IgA через 6–12 месяцев, Hb, ферритин, кальций и витамин D'
+      },
+      {
+        title: 'Обострение язвенного колита с высоким фекальным кальпротектином и анемией',
+        specialty: 'Гастроэнтерология',
+        patient: 'Мужчина, 28 лет',
+        onset: '3 недели',
+        complaint: 'частый жидкий стул с кровью и слизью (до 6–7 раз/сут), тенезмы, боли слева внизу живота',
+        history: 'эпизоды диареи с кровью ранее, бросил курить год назад',
+        exam: 'АД 116/74 мм рт. ст., ЧСС 92/мин, температура 37.5 °C, болезненность по ходу нисходящей и сигмовидной кишки',
+        labs: [
+          { name: 'Фекальный кальпротектин', value: '920 мкг/г', ref: '< 50 мкг/г', status: 'Резко повышен (воспаление кишечника)' },
+          { name: 'Гемоглобин (Hb)', value: '108 г/л', ref: '130–170 г/л', status: 'Анемия' },
+          { name: 'Тромбоциты', value: '495 × 10⁹/л', ref: '150–400 × 10⁹/л', status: 'Реактивный тромбоцитоз' },
+          { name: 'C-реактивный белок (СРБ)', value: '36 мг/л', ref: '< 5 мг/л', status: 'Повышен' },
+          { name: 'Ферритин', value: '14 нг/мл', ref: '30–400 нг/мл', status: 'Снижен' }
+        ],
+        syndrome: 'Обострение язвенного колита с кровопотерей и воспалительной активностью',
+        labFocus: 'Фекальный кальпротектин 920 мкг/г и СРБ 36 мг/л отражают активное воспаление толстой кишки, а Hb 108 г/л, ферритин 14 нг/мл и тромбоциты 495 × 10⁹/л — кровопотерю и реакцию острой фазы',
+        workup: 'Исключение кишечных инфекций (включая C. difficile) и колоноскопия по показаниям',
+        therapy: '5-АСК (месалазин) местно/системно, системные ГКС при недостаточном эффекте и коррекция железодефицита',
+        monitoring: 'Частота стула с кровью, кальпротектин, СРБ, Hb и электролиты'
+      },
+      {
+        title: 'Манифестный первичный гипотиреоз с дислипидемией, гипонатриемией и ростом КФК',
+        specialty: 'Эндокринология',
+        patient: 'Мужчина, 49 лет',
+        onset: '6 месяцев',
+        complaint: 'сонливость, зябкость, отёчность лица и голеней, запоры, прибавка массы тела на 6 кг',
+        history: 'сухость кожи, охриплость голоса, медикаменты регулярно не принимает',
+        exam: 'ЧСС 54/мин, плотный отёк век и кистей, сухая прохладная кожа; УЗИ: уменьшение и диффузные изменения щитовидной железы',
+        labs: [
+          { name: 'ТТГ', value: '48.6 мМЕ/л', ref: '0.4–4.0 мМЕ/л', status: 'Резко повышен' },
+          { name: 'Свободный Т4', value: '5.4 пмоль/л', ref: '10.3–24.5 пмоль/л', status: 'Резко снижен' },
+          { name: 'АТ-ТПО', value: '> 600 МЕ/мл', ref: '< 34 МЕ/мл', status: 'Высокий титр' },
+          { name: 'Общий холестерин / ЛПНП', value: '7.4 / 5.1 ммоль/л', ref: '< 5.2 / < 3.0 ммоль/л', status: 'Повышены' },
+          { name: 'Натрий / КФК', value: '129 ммоль/л / 640 Ед/л', ref: '136–145 / 39–308', status: 'Na ↓, КФК ↑' }
+        ],
+        syndrome: 'Первичный аутоиммунный гипотиреоз с метаболическими и электролитными сдвигами',
+        labFocus: 'ТТГ 48.6 мМЕ/л и св. Т4 5.4 пмоль/л подтверждают первичный гипотиреоз, а ЛПНП 5.1 ммоль/л, Na+ 129 ммоль/л и КФК 640 Ед/л — вторичные гормонально-метаболические сдвиги',
+        workup: 'Контроль пульса, ЭКГ и оценка липидного профиля и электролитов на фоне заместительной терапии',
+        therapy: 'Левотироксин натрия утром натощак с постепенным титрованием дозы',
+        monitoring: 'ТТГ и св. Т4 через 6–8 недель после изменения дозы, регресс КФК, Na+ и ЛПНП'
+      },
+      {
+        title: 'Болезнь Грейвса с подавленным ТТГ, высоким св. Т3/Т4 и АТ-рТТГ+',
+        specialty: 'Эндокринология',
+        patient: 'Женщина, 32 года',
+        onset: '3 месяца',
+        complaint: 'сердцебиение, потливость, раздражительность, похудение на 6 кг, дискомфорт в глазах',
+        history: 'непереносимость жары, семейный анамнез аутоиммунных заболеваний',
+        exam: 'АД 146/74 мм рт. ст., ЧСС 114/мин, тёплая влажная кожа, диффузный зоб II степени, лёгкий экзофтальм',
+        labs: [
+          { name: 'ТТГ', value: '< 0.005 мМЕ/л', ref: '0.4–4.0 мМЕ/л', status: 'Резко подавлен' },
+          { name: 'Свободный Т4 / Свободный Т3', value: '44.0 / 14.8 пмоль/л', ref: '10.3–24.5 / 3.1–6.8', status: 'Резко повышены' },
+          { name: 'Антитела к рецептору ТТГ (АТ-рТТГ)', value: '18.4 МЕ/л', ref: '< 1.75 МЕ/л', status: 'Положительны (болезнь Грейвса)' },
+          { name: 'Лейкоциты / Нейтрофилы (АЧН)', value: '5.8 × 10⁹/л / 3.2 × 10⁹/л', ref: '4.0–9.0 / > 1.5 × 10⁹/л', status: 'Норма' },
+          { name: 'АЛТ / Билирубин', value: '29 Ед/л / 14 мкмоль/л', ref: '< 34 / < 20.5', status: 'Норма' }
+        ],
+        syndrome: 'Манифестный тиреотоксикоз при болезни Грейвса',
+        labFocus: 'ТТГ < 0.005 мМЕ/л, высокие св. Т4 (44.0 пмоль/л) и св. Т3 (14.8 пмоль/л) при АТ-рТТГ 18.4 МЕ/л подтверждают болезнь Грейвса',
+        workup: 'УЗИ щитовидной железы с допплерографией и офтальмологическая оценка',
+        therapy: 'Тиреостатическая терапия (тиамазол) и бета-блокатор для контроля тахикардии',
+        monitoring: 'ОАК с лейкоформулой, АЛТ/билирубин и св. Т4/ТТГ'
+      },
+      {
+        title: 'Первичный гиперпаратиреоз с гиперкальциемией, высоким ПТГ и гипофосфатемией',
+        specialty: 'Эндокринология',
+        patient: 'Женщина, 59 лет',
+        onset: '5 месяцев',
+        complaint: 'слабость, жажда, полиурия, боли в костях, эпизод почечной колики в анамнезе',
+        history: 'остеопения, рецидивирующий уролитиаз',
+        exam: 'АД 138/84 мм рт. ст., болезненность при пальпации костей таза и поясничного отдела',
+        labs: [
+          { name: 'Паратгормон (ПТГ)', value: '215 пг/мл', ref: '15–65 пг/мл', status: 'Резко повышен' },
+          { name: 'Кальций общий / ионизированный', value: '2.92 / 1.54 ммоль/л', ref: '2.15–2.55 / 1.15–1.30', status: 'Гиперкальциемия' },
+          { name: 'Фосфор неорганический', value: '0.68 ммоль/л', ref: '0.81–1.45 ммоль/л', status: 'Гипофосфатемия' },
+          { name: 'Креатинин / рСКФ', value: '104 мкмоль/л / 58 мл/мин/1.73 м²', ref: 'рСКФ ≥ 90 мл/мин', status: 'Умеренно снижена' },
+          { name: 'Витамин 25(OH)D', value: '42 нмоль/л', ref: '75–250 нмоль/л', status: 'Снижен' }
+        ],
+        syndrome: 'Первичный гиперпаратиреоз с гиперкальциемией и гипофосфатемией',
+        labFocus: 'Одновременный рост ПТГ 215 пг/мл и кальция 2.92 ммоль/л при сниженном фосфоре 0.68 ммоль/л подтверждает первичный гиперпаратиреоз',
+        workup: 'УЗИ/сцинтиграфия околощитовидных желез и денситометрия (DXA)',
+        therapy: 'Гидратация при гиперкальциемии и паратиреоидэктомия / медикаментозная коррекция по показаниям',
+        monitoring: 'Кальций сыворотки, ПТГ, фосфор, креатинин и суточная кальциурия'
+      },
+      {
+        title: 'Диабетический кетоацидоз с гипергликемией, кетонурией и ацидозом',
+        specialty: 'Эндокринология',
+        patient: 'Юноша, 19 лет',
+        onset: '2 дня',
+        complaint: 'тошнота, рвота, боли в животе, жажда, учащённое глубокое дыхание, слабость',
+        history: 'похудел на 5 кг за месяц, сахарный диабет ранее не диагностирован',
+        exam: 'ЧД 28/мин (дыхание Куссмауля), запах ацетона, сухость слизистых',
+        labs: [
+          { name: 'Глюкоза плазмы', value: '24.8 ммоль/л', ref: '3.9–6.0 ммоль/л', status: 'Резкая гипергликемия' },
+          { name: 'Венозный pH / HCO3-', value: '7.18 / 11 ммоль/л', ref: '7.31–7.41 / 22–26', status: 'Декомпенсированный метаболический ацидоз' },
+          { name: 'Кетоновые тела (кровь / моча)', value: '4.6 ммоль/л / ++++', ref: '< 0.6 ммоль/л / Отриц.', status: 'Выраженный кетоз' },
+          { name: 'Калий / Натрий', value: '4.8 ммоль/л / 132 ммоль/л', ref: '3.5–5.1 / 136–145', status: 'K в норме (риск падения на инсулине!), Na ↓' },
+          { name: 'Анионный интервал', value: '24 ммоль/л', ref: '8–16 ммоль/л', status: 'Повышен' }
+        ],
+        syndrome: 'Диабетический кетоацидоз (манифестация СД 1 типа)',
+        labFocus: 'Глюкоза 24.8 ммоль/л, pH 7.18, HCO3- 11 ммоль/л, кетоны 4.6 ммоль/л и анионный интервал 24 ммоль/л доказывают ДКА',
+        workup: 'Поиск провоцирующего фактора (инфекция), частый контроль электролитов, глюкозы и кетонов',
+        therapy: 'Внутривенная регидратация, инфузия инсулина и контроль/дотация калия по мере его снижения',
+        monitoring: 'Глюкоза каждый час, кетоны, pH/HCO3-, калий, натрий и сознание'
+      },
+      {
+        title: 'Первичная надпочечниковая недостаточность с гипонатриемией, гиперкалиемией и низким кортизолом',
+        specialty: 'Эндокринология',
+        patient: 'Женщина, 41 год',
+        onset: '4 месяца',
+        complaint: 'мышечная слабость, головокружение при вставании, гиперпигментация кожи и складок',
+        history: 'тошнота, снижение аппетита, тяга к солёному, похудение на 5 кг',
+        exam: 'АД 92/58 мм рт. ст., ЧСС 96/мин, гиперпигментация кожи и слизистых',
+        labs: [
+          { name: 'Кортизол утренний (08:00)', value: '68 нмоль/л', ref: '138–635 нмоль/л', status: 'Резко снижен' },
+          { name: 'АКТГ (08:00)', value: '420 пг/мл', ref: '7.2–63.3 пг/мл', status: 'Резко повышен' },
+          { name: 'Натрий / Калий сыворотки', value: '127 ммоль/л / 5.7 ммоль/л', ref: '136–145 / 3.5–5.1', status: 'Гипонатриемия и гиперкалиемия' },
+          { name: 'Глюкоза натощак', value: '3.7 ммоль/л', ref: '3.9–5.5 ммоль/л', status: 'Нижняя граница нормы' },
+          { name: 'ТТГ', value: '5.6 мМЕ/л', ref: '0.4–4.0 мМЕ/л', status: 'Незначительно повышен' }
+        ],
+        syndrome: 'Первичная хроническая надпочечниковая недостаточность',
+        labFocus: 'Низкий кортизол 68 нмоль/л, высокий АКТГ 420 пг/мл, Na+ 127 ммоль/л и K+ 5.7 ммоль/л подтверждают первичную недостаточность коры надпочечников',
+        workup: 'Антитела к 21-гидроксилазе / КТ надпочечников и инструктаж по стресс-коррекции доз',
+        therapy: 'Заместительная терапия глюкокортикоидами и минералокортикоидами + восполнение жидкости/Na при гиповолемии',
+        monitoring: 'АД, самочувствие, Na+, K+ и глюкоза крови'
+      },
+      {
+        title: 'Железодефицитная анемия на фоне кровопотери при эрозивном гастродуоденопатии',
+        specialty: 'Гематология',
+        patient: 'Женщина, 34 года',
+        onset: '4 месяца',
+        complaint: 'слабость, головокружение при подъёме по лестнице, тяга есть мел, сухость кожи',
+        history: 'курсовой приём ибупрофена при мигрени, менструации умеренные',
+        exam: 'бледность кожи, койлонихии, ангулярный хейлит, АД 105/65 мм рт. ст., ФГДС: эрозии желудка и ДПК',
+        labs: [
+          { name: 'Гемоглобин (Hb)', value: '78 г/л', ref: '120–160 г/л', status: 'Снижен' },
+          { name: 'MCV / MCH', value: '66 фл / 21.5 пг', ref: '80–100 фл / 27–34 пг', status: 'Микроцитоз и гипохромия' },
+          { name: 'RDW-CV', value: '18.4%', ref: '11.5–14.5%', status: 'Повышен (анизоцитоз)' },
+          { name: 'Ферритин сыворотки', value: '7 нг/мл', ref: '15–150 нг/мл', status: 'Резко снижен' },
+          { name: 'Сывороточное железо / ОЖСС', value: '5.1 мкмоль/л / 79 мкмоль/л', ref: '9–30 / 45–72 мкмоль/л', status: 'Fe снижено, ОЖСС ↑' }
+        ],
+        syndrome: 'Железодефицитная анемия на фоне хронической желудочно-кишечной кровопотери',
+        labFocus: 'Hb 78 г/л, MCV 66 фл, MCH 21.5 пг, RDW 18.4%, ферритин 7 нг/мл и высокая ОЖСС 79 мкмоль/л подтверждают истинный дефицит железа',
+        workup: 'Анализ кала на скрытую кровь, отмена НПВП и оценка H. pylori',
+        therapy: 'Пероральные препараты железа в сочетании с ИПП и устранением причины кровопотери',
+        monitoring: 'Прирост Hb (~10–20 г/л через 3–4 недели), ретикулоцитарный ответ и ферритин'
+      },
+      {
+        title: 'Аутоиммунная гемолитическая анемия с положительной пробой Кумбса и ростом непрямого билирубина',
+        specialty: 'Гематология',
+        patient: 'Женщина, 35 лет',
+        onset: '10 дней',
+        complaint: 'нарастающая слабость, головокружение, потемнение мочи, желтушность склер',
+        history: 'системная красная волчанка в анамнезе',
+        exam: 'ЧСС 104/мин, иктеричность склер и кожи, умеренная спленомегалия',
+        labs: [
+          { name: 'Гемоглобин (Hb)', value: '74 г/л', ref: '120–160 г/л', status: 'Тяжёлая анемия' },
+          { name: 'Ретикулоциты', value: '4.8%', ref: '0.5–2.0%', status: 'Ретикулоцитоз' },
+          { name: 'Билирубин общий / непрямой', value: '62 / 53 мкмоль/л', ref: '3.4–20.5 / < 17', status: 'Непрямая гипербилирубинемия' },
+          { name: 'ЛДГ / Гаптоглобин', value: '780 Ед/л / < 0.08 г/л', ref: '120–246 / 0.3–2.0 г/л', status: 'ЛДГ ↑, гаптоглобин ↓' },
+          { name: 'Прямая проба Кумбса (ДАГТ)', value: 'Положительна (IgG ++)', ref: 'Отрицательна', status: 'Аутоиммунный гемолиз' }
+        ],
+        syndrome: 'Тепловая аутоиммунная гемолитическая анемия',
+        labFocus: 'Hb 74 г/л, ретикулоциты 4.8%, непрямой билирубин 53 мкмоль/л, ЛДГ 780 Ед/л, низкий гаптоглобин и положительная проба Кумбса подтверждают иммунный гемолиз',
+        workup: 'Оценка активности СКВ и подбор совместимых эритроцитов при жизнеугрожающей анемии',
+        therapy: 'Системные глюкокортикостероиды первой линии и фолиевая кислота',
+        monitoring: 'Hb, ретикулоциты, ЛДГ, билирубин и активность основного заболевания'
+      },
+      {
+        title: 'Иммунная тромбоцитопения с изолированным снижением тромбоцитов и петехиями',
+        specialty: 'Гематология',
+        patient: 'Девушка, 23 года',
+        onset: '5 дней',
+        complaint: 'петехии на голенях и животе, носовые кровотечения, кровоточивость дёсен',
+        history: 'ОРВИ 2 недели назад, лекарства не принимает',
+        exam: 'петехиальная сыпь и экхимозы, печень и селезёнка не увеличены',
+        labs: [
+          { name: 'Тромбоциты (PLT)', value: '14 × 10⁹/л', ref: '150–400 × 10⁹/л', status: 'Выраженная тромбоцитопения' },
+          { name: 'Гемоглобин / Лейкоциты', value: '134 г/л / 6.7 × 10⁹/л', ref: '120–160 / 4.0–9.0', status: 'Норма (изолированный дефект)' },
+          { name: 'Ретикулоциты', value: '1.2%', ref: '0.5–2.0%', status: 'Норма' },
+          { name: 'МНО / АЧТВ / Фибриноген', value: '1.02 / 29 сек / 3.1 г/л', ref: '0.85–1.15 / 25–36 / 2.0–4.0', status: 'Коагулограмма в норме' },
+          { name: 'Мазок крови', value: 'Единичные крупные тромбоциты, без бластов/шизоцитов', ref: 'Норма', status: 'Подтверждён низкий PLT' }
+        ],
+        syndrome: 'Иммунная тромбоцитопения (ИТП)',
+        labFocus: 'Изолированное падение тромбоцитов до 14 × 10⁹/л при нормальных Hb 134 г/л, лейкоцитах 6.7 × 10⁹/л и коагулограмме исключает панцитопению и ДВС',
+        workup: 'Оценка геморрагического синдрома и исключение вторичных причин по показаниям',
+        therapy: 'Глюкокортикостероиды (или ВВИГ при активном кровотечении) и ограничение травм/НПВП',
+        monitoring: 'Уровень тромбоцитов и признаки кровоточивости'
+      },
+      {
+        title: 'Хронический миелоидный лейкоз с лейкоцитозом, миелоцитами, базофилией и BCR-ABL1+',
+        specialty: 'Гематология',
+        patient: 'Мужчина, 46 лет',
+        onset: '3 месяца',
+        complaint: 'тяжесть в левом подреберье, потливость, утомляемость, похудение на 3 кг',
+        history: 'выявлен выраженный лейкоцитоз при плановом анализе',
+        exam: 'селезёнка +6 см из-под края рёберной дуги, плотноэластическая',
+        labs: [
+          { name: 'Лейкоциты (WBC)', value: '84.0 × 10⁹/л', ref: '4.0–9.0 × 10⁹/л', status: 'Резкий лейкоцитоз' },
+          { name: 'Лейкоформула', value: 'Миелоциты 12%, метамиелоциты 6%, базофилы 5%, бласты 1%', ref: 'Базофилы <1%, бласты 0%', status: 'Сдвиг до миелоцитов и базофилия' },
+          { name: 'Тромбоциты / Гемоглобин', value: '510 × 10⁹/л / 118 г/л', ref: '150–400 / 130–170', status: 'Тромбоцитоз, лёгкая анемия' },
+          { name: 'Мочевая кислота / ЛДГ', value: '460 мкмоль/л / 520 Ед/л', ref: '143–339 / 120–246', status: 'Повышены' },
+          { name: 'BCR-ABL1 (ПЦР / кариотип)', value: 'Положительно t(9;22)', ref: 'Отрицательно', status: 'Подтверждён ХМЛ' }
+        ],
+        syndrome: 'Хронический миелоидный лейкоз (хроническая фаза)',
+        labFocus: 'Лейкоцитоз 84.0 × 10⁹/л со сдвигом до миелоцитов, базофилией 5%, повышением ЛДГ 520 Ед/л и BCR-ABL1+ подтверждают ХМЛ',
+        workup: 'Молекулярно-генетическое и цитогенетическое обследование, гидратация при гиперурикемии',
+        therapy: 'Таргетная терапия ингибиторами тирозинкиназ (ИТК) под контролем гематолога',
+        monitoring: 'ОАК, мочевая кислота и молекулярный ответ BCR-ABL1'
+      },
+      {
+        title: 'Множественная миелома с гиперкальциемией, почечной дисфункцией и M-градиентом',
+        specialty: 'Гематология',
+        patient: 'Мужчина, 65 лет',
+        onset: '4 месяца',
+        complaint: 'боли в пояснице и рёбрах, слабость, жажда, частые инфекции',
+        history: 'похудел на 4 кг, выраженная утомляемость',
+        exam: 'локальная болезненность при перкуссии позвоночника',
+        labs: [
+          { name: 'Общий белок / Альбумин', value: '98 г/л / 31 г/л', ref: '64–83 / 35–50 г/л', status: 'Гиперпротеинемия с белковым разрывом' },
+          { name: 'СОЭ / Гемоглобин', value: '112 мм/ч / 92 г/л', ref: '2–15 мм/ч / 130–170 г/л', status: 'Резко высокая СОЭ и анемия' },
+          { name: 'Кальций общий / Креатинин', value: '2.86 ммоль/л / 164 мкмоль/л', ref: '2.15–2.55 / 62–115', status: 'Гиперкальциемия и почечная дисфункция' },
+          { name: 'Электрофорез / иммунофиксация', value: 'M-градиент (IgG kappa)', ref: 'Отсутствует', status: 'Моноклональный белок' },
+          { name: 'Свободные лёгкие цепи каппа/лямбда', value: 'Соотношение нарушено', ref: '0.26–1.65', status: 'Клональность' }
+        ],
+        syndrome: 'Множественная миелома с поражением органов-мишеней',
+        labFocus: 'Общий белок 98 г/л, СОЭ 112 мм/ч, Hb 92 г/л, кальций 2.86 ммоль/л, креатинин 164 мкмоль/л и M-градиент указывают на плазмоклеточную дискразию',
+        workup: 'Исследование костного мозга, низкодозовая КТ всего тела и суточная протеинурия',
+        therapy: 'Гидратация, коррекция гиперкальциемии, отказ от нефротоксинов и гематологическая терапия',
+        monitoring: 'Кальций, креатинин/рСКФ, Hb и парапротеин/лёгкие цепи'
+      },
+      {
+        title: 'СД 2 типа с декомпенсацией гликемии (HbA1c 8.9%) и альбуминурией (UACR 68 мг/г)',
+        specialty: 'Нефрология',
+        patient: 'Мужчина, 56 лет',
+        onset: '2 месяца',
+        complaint: 'жажда, учащённое мочеиспускание, утомляемость',
+        history: 'СД 2 типа 4 года (нерегулярный метформин), АГ 6 лет (иАПФ), ИМТ 31.4 кг/м²',
+        exam: 'АД 142/88 мм рт. ст., ЧСС 76/мин, отёков нет',
+        labs: [
+          { name: 'Гликированный гемоглобин (HbA1c)', value: '8.9%', ref: '< 6.5% (индивидуально ~7.0%)', status: 'Выше целевого' },
+          { name: 'Глюкоза плазмы натощак', value: '11.4 ммоль/л', ref: '3.9–5.5 ммоль/л', status: 'Повышена' },
+          { name: 'UACR (альбумин/креатинин мочи)', value: '68 мг/г', ref: '< 30 мг/г', status: 'Альбуминурия (A2)' },
+          { name: 'Креатинин / рСКФ', value: '96 мкмоль/л / 78 мл/мин/1.73 м²', ref: 'рСКФ ≥ 90 мл/мин', status: 'Незначительно снижена (G2)' },
+          { name: 'Кетоновые тела в моче / Калий', value: 'Отрицательно / 4.4 ммоль/л', ref: 'Отриц. / 3.5–5.1', status: 'Кетоацидоза нет, K в норме' }
+        ],
+        syndrome: 'Декомпенсация СД 2 типа с умеренной альбуминурией',
+        labFocus: 'HbA1c 8.9% и глюкоза натощак 11.4 ммоль/л при отрицательных кетонах отражают хроническую гипергликемию без кетоацидоза, а UACR 68 мг/г при рСКФ 78 мл/мин/1.73 м² — раннее почечное повреждение',
+        workup: 'Контроль АД, липидного профиля и регулярная оценка UACR и рСКФ',
+        therapy: 'Оптимизация сахароснижающей терапии (включая иНГЛТ-2 при показаниях для нефро- и кардиопротекции) и контроль АД',
+        monitoring: 'HbA1c через 3 месяца, глюкоза, UACR, креатинин/рСКФ и K+'
+      },
+      {
+        title: 'Острый постинфекционный гломерулонефрит с гематурией, протеинурией и снижением C3',
+        specialty: 'Нефрология',
+        patient: 'Юноша, 18 лет',
+        onset: '10 дней',
+        complaint: 'потемнение мочи («цвет мясных помоев»), отёчность век по утрам, головная боль',
+        history: 'перенёс стрептококковый фарингит 2.5 недели назад',
+        exam: 'АД 156/98 мм рт. ст., периорбитальные отёки и пастозность голеней',
+        labs: [
+          { name: 'Общий анализ мочи', value: 'Эритроциты (сплошь/изменённые), белок 1.4 г/л', ref: '0–2 эритроцита / белок < 0.15 г/л', status: 'Гематурия и протеинурия' },
+          { name: 'Креатинин / рСКФ', value: '148 мкмоль/л / 62 мл/мин/1.73 м²', ref: 'рСКФ ≥ 90 мл/мин', status: 'Снижена фильтрация' },
+          { name: 'Комплемент C3', value: '0.42 г/л', ref: '0.90–1.80 г/л', status: 'Снижен' },
+          { name: 'АСЛО', value: '640 МЕ/мл', ref: '< 200 МЕ/мл', status: 'Повышен' },
+          { name: 'Калий / Натрий', value: '4.7 ммоль/л / 141 ммоль/л', ref: '3.5–5.1 / 136–145', status: 'Норма' }
+        ],
+        syndrome: 'Острый нефритический синдром (постинфекционный гломерулонефрит)',
+        labFocus: 'Гематурия, протеинурия 1.4 г/л, рСКФ 62 мл/мин/1.73 м², низкий C3 0.42 г/л и высокий АСЛО 640 МЕ/мл типичны для острого постинфекционного гломерулонефрита',
+        workup: 'Контроль АД, диуреза, суточной протеинурии и динамики C3 через 6–8 недель',
+        therapy: 'Ограничение соли и жидкости при гиперволемии, антигипертензивная терапия и диуретик при отёках',
+        monitoring: 'АД, креатинин, рСКФ, K+, анализ мочи и уровень C3'
+      },
+      {
+        title: 'Нефротический синдром с массивной протеинурией, гипоальбуминемией и гиперхолестеринемией',
+        specialty: 'Нефрология',
+        patient: 'Женщина, 38 лет',
+        onset: '3 недели',
+        complaint: 'выраженные симметричные отёки ног, асцит, пенистая моча, слабость',
+        history: 'отёки быстро распространились от век и стоп',
+        exam: 'АД 134/86 мм рт. ст., выраженные отёки голеней и бёдер, асцит',
+        labs: [
+          { name: 'Суточная протеинурия / UACR', value: '5.2 г/сут / 2450 мг/г', ref: '< 0.15 г/сут / < 30 мг/г', status: 'Нефротическая протеинурия (>3.5 г/сут)' },
+          { name: 'Альбумин сыворотки', value: '21 г/л', ref: '35–50 г/л', status: 'Гипоальбуминемия (<30 г/л)' },
+          { name: 'Общий холестерин / ЛПНП', value: '8.8 / 6.1 ммоль/л', ref: '< 5.2 / < 3.0 ммоль/л', status: 'Гиперхолестеринемия' },
+          { name: 'Креатинин / рСКФ', value: '86 мкмоль/л / 79 мл/мин/1.73 м²', ref: 'рСКФ ≥ 90 мл/мин', status: 'Умеренно снижена' },
+          { name: 'Фибриноген / D-димер', value: '5.6 г/л / 1620 нг/мл', ref: '2.0–4.0 г/л / < 500', status: 'Гиперкоагуляционный сдвиг' }
+        ],
+        syndrome: 'Нефротический синдром с повышенным тромботическим риском',
+        labFocus: 'Протеинурия 5.2 г/сут, альбумин 21 г/л и холестерин 8.8 ммоль/л подтверждают нефротический синдром, а фибриноген 5.6 г/л и D-димер 1620 нг/мл отражают протромботический сдвиг',
+        workup: 'Иммунологическое обследование, функция почек и нефробиопсия по показаниям',
+        therapy: 'Ограничение соли, петлевые диуретики, нефропротекция и оценка тромбопрофилактики',
+        monitoring: 'Масса тела, суточный белок мочи, альбумин, креатинин, K+ и липиды'
+      },
+      {
+        title: 'Острое почечное повреждение с ростом креатинина и гиперкалиемией на фоне НПВП и иАПФ',
+        specialty: 'Нефрология',
+        patient: 'Мужчина, 68 лет',
+        onset: '3 дня',
+        complaint: 'резкое уменьшение мочи (олигурия), тошнота, слабость, головокружение',
+        history: 'АГ (иАПФ), 4 дня принимал ибупрофен на фоне диареи',
+        exam: 'АД 96/62 мм рт. ст., ЧСС 104/мин, сухость слизистых, олигурия',
+        labs: [
+          { name: 'Креатинин сыворотки', value: '238 мкмоль/л', ref: '62–115 мкмоль/л', status: 'Острое почечное повреждение' },
+          { name: 'Мочевина', value: '24.6 ммоль/л', ref: '2.5–8.3 ммоль/л', status: 'Резко повышена' },
+          { name: 'Калий сыворотки (K+)', value: '5.8 ммоль/л', ref: '3.5–5.1 ммоль/л', status: 'Гиперкалиемия' },
+          { name: 'Бикарбонат (HCO3-)', value: '17 ммоль/л', ref: '22–26 ммоль/л', status: 'Метаболический ацидоз' },
+          { name: 'Na мочи / Осмоляльность мочи', value: '14 ммоль/л / 560 мОсм/кг', ref: 'Высокий Na при осмотическом диурезе', status: 'Сохранение Na при гипоперфузии' }
+        ],
+        syndrome: 'Острое почечное повреждение с гиперкалиемией и ацидозом',
+        labFocus: 'Рост креатинина до 238 мкмоль/л, мочевины до 24.6 ммоль/л, K+ 5.8 ммоль/л и HCO3- 17 ммоль/л отражают нарушение почечной фильтрации и экскреции калия/кислот',
+        workup: 'ЭКГ для оценки влияния гиперкалиемии на миокард и УЗИ почек',
+        therapy: 'Отмена НПВП и временно иАПФ/диуретиков, осторожная регидратация и коррекция гиперкалиемии',
+        monitoring: 'Креатинин, мочевина, K+, HCO3-, ЭКГ и диурез'
+      },
+      {
+        title: 'ХБП стадии G4 с вторичным гиперпаратиреозом, гиперфосфатемией и анемией',
+        specialty: 'Нефрология',
+        patient: 'Женщина, 62 года',
+        onset: 'год (постепенно)',
+        complaint: 'слабость, утомляемость, кожный зуд, одышка при ходьбе',
+        history: 'ХБП G4, длительная артериальная гипертензия',
+        exam: 'АД 144/86 мм рт. ст., бледность кожи, следы расчёсов',
+        labs: [
+          { name: 'Креатинин / рСКФ', value: '224 мкмоль/л / 21 мл/мин/1.73 м²', ref: 'рСКФ ≥ 90 мл/мин', status: 'Выраженное снижение (G4)' },
+          { name: 'Гемоглобин / TSAT', value: '94 г/л / 16%', ref: '120–160 г/л / TSAT ≥20%', status: 'Почечная анемия + дефицит Fe' },
+          { name: 'Паратгормон (ПТГ)', value: '295 пг/мл', ref: '15–65 пг/мл', status: 'Вторичный гиперпаратиреоз' },
+          { name: 'Фосфор / Кальций общий', value: '1.78 / 2.18 ммоль/л', ref: '0.81–1.45 / 2.15–2.55', status: 'Гиперфосфатемия' },
+          { name: 'Калий / Бикарбонат', value: '5.1 ммоль/л / 19 ммоль/л', ref: '3.5–5.1 / 22–26', status: 'Верхняя граница K+, лёгкий ацидоз' }
+        ],
+        syndrome: 'ХБП стадии G4 с минерально-костными нарушениями и почечной анемией',
+        labFocus: 'рСКФ 21 мл/мин/1.73 м², ПТГ 295 пг/мл, фосфор 1.78 ммоль/л и Hb 94 г/л при TSAT 16% отражают осложнения продвинутой ХБП',
+        workup: 'Коррекция доз лекарств по рСКФ, исключение нефротоксинов и наблюдение нефролога',
+        therapy: 'Ограничение фосфора, фосфат-связывающие средства, коррекция железа/анемии по показаниям',
+        monitoring: 'Креатинин/рСКФ, K+, фосфор, кальций, ПТГ и Hb'
+      },
+      {
+        title: 'Ишемический инсульт в бассейне СМА с гипергликемией и нормальной коагулограммой',
+        specialty: 'Неврология',
+        patient: 'Мужчина, 67 лет',
+        onset: '3 часа',
+        complaint: 'внезапная слабость в правых конечностях, асимметрия лица, нарушение речи',
+        history: 'АГ, фибрилляция предсердий без регулярной антикоагуляции, курение',
+        exam: 'АД 164/92 мм рт. ст., правосторонний гемипарез, NIHSS 9 баллов',
+        labs: [
+          { name: 'Глюкоза крови', value: '10.8 ммоль/л', ref: '3.9–6.0 ммоль/л', status: 'Гипергликемия' },
+          { name: 'МНО / Тромбоциты / АЧТВ', value: '1.05 / 242 × 10⁹/л / 28 сек', ref: '0.85–1.15 / 150–400 / 25–36', status: 'Коагулограмма в норме' },
+          { name: 'ЛПНП / Общий холестерин', value: '4.1 / 6.3 ммоль/л', ref: '< 3.0 / < 5.2 ммоль/л', status: 'Повышены' },
+          { name: 'hs-cTnI', value: '28 нг/л', ref: '< 26 нг/л', status: 'Незначительно повышен' },
+          { name: 'Креатинин / рСКФ', value: '94 мкмоль/л / 74 мл/мин/1.73 м²', ref: 'рСКФ ≥ 90 мл/мин', status: 'Норма / умеренно снижена' }
+        ],
+        syndrome: 'Острое нарушение мозгового кровообращения по ишемическому типу',
+        labFocus: 'Нормальные МНО 1.05, тромбоциты 242 × 10⁹/л и АЧТВ 28 сек важны для оценки реперфузии, а глюкоза 10.8 ммоль/л требует коррекции',
+        workup: 'Экстренная бесконтрастная КТ головного мозга, КТ-ангиография и ЭКГ/мониторирование',
+        therapy: 'Маршрутизация в инсультный центр для тромболизиса/тромбэктомии по показаниям, контроль гликемии и вторичная профилактика',
+        monitoring: 'NIHSS, АД, глюкоза, повторная нейровизуализация при ухудшении и глотание'
+      },
+      {
+        title: 'Бактериальный менингит с нейтрофильным плеоцитозом, высоким белком и низкой глюкозой ликвора',
+        specialty: 'Неврология',
+        patient: 'Мужчина, 30 лет',
+        onset: '16 часов',
+        complaint: 'резкая головная боль, лихорадка до 39.4 °C, светобоязнь, рвота, сонливость',
+        history: 'острое начало, накануне заложенность носа',
+        exam: 'температура 39.2 °C, ригидность затылочных мышц, положительный симптом Кернига',
+        labs: [
+          { name: 'Ликвор: цитоз / нейтрофилы', value: '1850 клеток/мкл / 88% нейтрофилов', ref: '< 5 клеток/мкл', status: 'Нейтрофильный плеоцитоз' },
+          { name: 'Ликвор: белок / глюкоза', value: '2.1 г/л / 1.4 ммоль/л', ref: '0.15–0.45 г/л / ≥0.6 от крови', status: 'Белок ↑, глюкоза резко ↓' },
+          { name: 'Глюкоза крови / отношение ликвор/кровь', value: '6.2 ммоль/л / 0.22', ref: '≥ 0.6', status: 'Резко снижено' },
+          { name: 'Прокальцитонин / СРБ крови', value: '4.6 нг/мл / 192 мг/л', ref: '< 0.10 / < 5 мг/л', status: 'Резко повышены' },
+          { name: 'Лейкоциты крови', value: '19.4 × 10⁹/л', ref: '4.0–9.0 × 10⁹/л', status: 'Лейкоцитоз' }
+        ],
+        syndrome: 'Острый гнойный (бактериальный) менингит',
+        labFocus: 'Цитоз ликвора 1850/мкл с 88% нейтрофилов, белок 2.1 г/л, глюкоза 1.4 ммоль/л (отношение 0.22), PCT 4.6 нг/мл и СРБ 192 мг/л характерны для бактериального менингита',
+        workup: 'Посев/ПЦР ликвора, посевы крови и нейровизуализация по показаниям',
+        therapy: 'Немедленная внутривенная антибактериальная терапия с пенетрацией в ЦНС и дексаметазон по протоколу',
+        monitoring: 'Сознание (ШКГ), неврологический статус, гемодинамика и электролиты'
+      },
+      {
+        title: 'Синдром Гийена — Барре с белково-клеточной диссоциацией в ликворе и восходящей слабостью',
+        specialty: 'Неврология',
+        patient: 'Мужчина, 37 лет',
+        onset: '6 дней',
+        complaint: 'симметричная восходящая мышечная слабость в ногах и руках, онемение пальцев стоп и кистей',
+        history: 'перенёс инфекцию 2 недели назад',
+        exam: 'тетрапарез, арефлексия глубоких сухожильных рефлексов',
+        labs: [
+          { name: 'Ликвор: белок / цитоз', value: '1.28 г/л / 3 клетки/мкл', ref: '0.15–0.45 г/л / < 5 клеток/мкл', status: 'Белково-клеточная диссоциация' },
+          { name: 'Калий / Натрий крови', value: '4.1 ммоль/л / 138 ммоль/л', ref: '3.5–5.1 / 136–145', status: 'Норма' },
+          { name: 'КФК', value: '145 Ед/л', ref: '39–308 Ед/л', status: 'Норма' },
+          { name: 'C-реактивный белок (СРБ)', value: '6 мг/л', ref: '< 5 мг/л', status: 'Пограничный' },
+          { name: 'Глюкоза крови', value: '5.1 ммоль/л', ref: '3.9–5.9 ммоль/л', status: 'Норма' }
+        ],
+        syndrome: 'Острая полирадикулонейропатия (синдром Гийена — Барре)',
+        labFocus: 'Белок ликвора 1.28 г/л при цитозе 3 клетки/мкл (белково-клеточная диссоциация) и нормальных K+ и КФК поддерживают синдром Гийена — Барре',
+        workup: 'ЭНМГ и контроль дыхательной функции (ЧД, жизненная ёмкость лёгких)',
+        therapy: 'ВВИГ или плазмаферез и мониторинг дыхательной и вегетативной функции',
+        monitoring: 'Мышечная сила, дыхательные показатели, АД/ЧСС и глотание'
+      },
+      {
+        title: 'Миастения гравис с антителами к AChR и флюктуирующей утомляемостью',
+        specialty: 'Неврология',
+        patient: 'Женщина, 29 лет',
+        onset: '3 месяца',
+        complaint: 'диплопия, птоз века, утомляемость при жевании и речи к вечеру',
+        history: 'улучшение утром после сна, нарастание симптомов к вечеру',
+        exam: 'асимметричный птоз, усиливающийся при взгляде вверх, рефлексы сохранены',
+        labs: [
+          { name: 'Антитела к AChR', value: 'Положительны (высокий титр)', ref: '< 0.4–0.5 нмоль/л', status: 'Подтверждена миастения' },
+          { name: 'ТТГ / Свободный Т4', value: '2.4 мМЕ/л / 13.8 пмоль/л', ref: '0.4–4.0 / 10.3–24.5', status: 'Норма' },
+          { name: 'КФК / Калий', value: '92 Ед/л / 4.2 ммоль/л', ref: '39–308 / 3.5–5.1', status: 'Норма' },
+          { name: 'Глюкоза крови', value: '4.8 ммоль/л', ref: '3.9–5.9 ммоль/л', status: 'Норма' }
+        ],
+        syndrome: 'Миастения гравис',
+        labFocus: 'Положительные антитела к AChR при нормальных КФК 92 Ед/л, K+ 4.2 ммоль/л и ТТГ 2.4 мМЕ/л подтверждают нарушение нервно-мышечной передачи',
+        workup: 'КТ средостения для исключения тимомы и ЭНМГ',
+        therapy: 'Антихолинэстеразные препараты и иммуносупрессивная терапия по показаниям',
+        monitoring: 'Птоз, диплопия, дыхательная и бульбарная функции'
+      },
+      {
+        title: 'Рассеянный склероз (обострение) с олигоклональными IgG в ликворе',
+        specialty: 'Неврология',
+        patient: 'Женщина, 26 лет',
+        onset: '5 дней',
+        complaint: 'снижение остроты зрения слева, боль при движении глаза, онемение стопы',
+        history: 'эпизод онемения кисти 2 года назад',
+        exam: 'снижение остроты зрения и цветовосприятия слева, афферентный зрачковый дефект',
+        labs: [
+          { name: 'Ликвор: олигоклональные IgG', value: 'Положительны (тип 2)', ref: 'Отсутствуют', status: 'Интратекальный синтез IgG' },
+          { name: 'Ликвор: цитоз / белок', value: '7 клеток/мкл / 0.42 г/л', ref: '< 5 клеток / 0.15–0.45 г/л', status: 'Лёгкий лимфоцитарный сдвиг' },
+          { name: 'Витамин B12 / Фолат', value: '410 пг/мл / 11.2 нг/мл', ref: '197–771 / 3.1–20.5', status: 'Норма' },
+          { name: 'AQP4-IgG', value: 'Отрицательны', ref: 'Отрицательно', status: 'Отрицательно' },
+          { name: 'ТТГ / СРБ', value: '1.9 мМЕ/л / 2 мг/л', ref: '0.4–4.0 / < 5 мг/л', status: 'Норма' }
+        ],
+        syndrome: 'Острый ретробульбарный неврит / обострение рассеянного склероза',
+        labFocus: 'Олигоклональные IgG в ликворе при нормальном витамине B12 410 пг/мл и отрицательных AQP4-IgG поддерживают демиелинизирующий процесс ЦНС',
+        workup: 'МРТ головного и спинного мозга с контрастированием',
+        therapy: 'Пульс-терапия ГКС при выраженном обострении и наблюдение невролога',
+        monitoring: 'Острота зрения, неврологический статус и переносимость терапии'
+      },
+      {
+        title: 'Сепсис с гиперлактатемией, высоким прокальцитонином и органной дисфункцией',
+        specialty: 'Инфекционные болезни',
+        patient: 'Мужчина, 59 лет',
+        onset: '1 день',
+        complaint: 'слабость, озноб, лихорадка, учащённое дыхание, головокружение',
+        history: 'инфекция мочевых путей на фоне обструкции',
+        exam: 'АД 94/58 мм рт. ст., ЧСС 118/мин, ЧД 25/мин, температура 38.8 °C',
+        labs: [
+          { name: 'Лактат крови', value: '3.4 ммоль/л', ref: '0.5–2.0 ммоль/л', status: 'Гиперлактатемия (>2 ммоль/л)' },
+          { name: 'Прокальцитонин (PCT)', value: '12.4 нг/мл', ref: '< 0.10 нг/мл', status: 'Резко повышен' },
+          { name: 'C-реактивный белок (СРБ)', value: '215 мг/л', ref: '< 5 мг/л', status: 'Резко повышен' },
+          { name: 'Креатинин / Тромбоциты', value: '174 мкмоль/л / 92 × 10⁹/л', ref: '62–115 / 150–400', status: 'Органная дисфункция' },
+          { name: 'Лейкоциты', value: '18.9 × 10⁹/л', ref: '4.0–9.0 × 10⁹/л', status: 'Лейкоцитоз' }
+        ],
+        syndrome: 'Сепсис с органной дисфункцией и тканевой гипоперфузией',
+        labFocus: 'PCT 12.4 нг/мл, СРБ 215 мг/л, лактат 3.4 ммоль/л, креатинин 174 мкмоль/л и тромбоциты 92 × 10⁹/л подтверждают бактериальный сепсис',
+        workup: 'Посевы крови и мочи, контроль очага инфекции и почасовой диурез',
+        therapy: 'Ранние внутривенные антибиотики широкого спектра, инфузия кристаллоидов и вазопрессоры при гипотензии',
+        monitoring: 'Лактат, АД/ЧСС, диурез, креатинин, тромбоциты и PCT'
+      },
+      {
+        title: 'Острый вирусный гепатит A с цитолизом, гипербилирубинемией и anti-HAV IgM+',
+        specialty: 'Инфекционные болезни',
+        patient: 'Мужчина, 23 года',
+        onset: '6 дней',
+        complaint: 'тошнота, снижение аппетита, потемнение мочи, желтушность склер и кожи',
+        history: 'употребление некипячёной воды, вакцинации от гепатита A нет',
+        exam: 'желтуха склер и кожи, печень +2.5 см, чувствительная при пальпации',
+        labs: [
+          { name: 'Anti-HAV IgM', value: 'Положительны', ref: 'Отрицательно', status: 'Острый гепатит A' },
+          { name: 'АЛТ / АСТ', value: '1850 / 1490 Ед/л', ref: '< 41 / < 37 Ед/л', status: 'Резкий цитолиз' },
+          { name: 'Билирубин общий / прямой', value: '118 / 82 мкмоль/л', ref: '3.4–20.5 / < 5.0', status: 'Гипербилирубинемия' },
+          { name: 'МНО / Альбумин', value: '1.10 / 42 г/л', ref: '0.85–1.15 / 35–50 г/л', status: 'Синтетическая функция сохранна' },
+          { name: 'HBsAg / anti-HCV', value: 'Отрицательны', ref: 'Отрицательно', status: 'Гепатиты B и C исключены' }
+        ],
+        syndrome: 'Острый вирусный гепатит A',
+        labFocus: 'Anti-HAV IgM+, АЛТ 1850 Ед/л, АСТ 1490 Ед/л и билирубин 118 мкмоль/л при МНО 1.10 подтверждают острый гепатит A',
+        workup: 'Динамический контроль МНО, билирубина и трансаминаз, противоэпидемические меры',
+        therapy: 'Гидратация, щадящий режим, отказ от алкоголя и гепатотоксичных препаратов',
+        monitoring: 'МНО, билирубин, АЛТ/АСТ и неврологический статус'
+      },
+      {
+        title: 'Инфекционный мононуклеоз (ВЭБ) с атипичными мононуклеарами и лимфоцитозом',
+        specialty: 'Инфекционные болезни',
+        patient: 'Юноша, 17 лет',
+        onset: '5 дней',
+        complaint: 'боль в горле, лихорадка до 38.5 °C, слабость, заложенность носа',
+        history: 'контакт с заболевшими сверстниками',
+        exam: 'налёты на миндалинах, заднешейные лимфоузлы, умеренная спленомегалия',
+        labs: [
+          { name: 'Лейкоциты / Лимфоциты', value: '14.2 × 10⁹/л / 68%', ref: '4.0–9.0 / 19–37%', status: 'Лимфоцитоз' },
+          { name: 'Атипичные мононуклеары', value: '18%', ref: '< 5%', status: 'Повышены' },
+          { name: 'VCA IgM (ВЭБ)', value: 'Положительны', ref: 'Отрицательно', status: 'Острая ВЭБ-инфекция' },
+          { name: 'АЛТ / АСТ', value: '86 / 74 Ед/л', ref: '< 41 / < 37 Ед/л', status: 'Умеренный цитолиз' },
+          { name: 'Стрептококковый экспресс-тест', value: 'Отрицателен', ref: 'Отрицательно', status: 'Отрицателен' }
+        ],
+        syndrome: 'Инфекционный мононуклеоз, вызванный вирусом Эпштейна — Барр',
+        labFocus: 'VCA IgM+, лимфоцитоз 68%, атипичные мононуклеары 18% и АЛТ/АСТ 86/74 Ед/л подтверждают острый ВЭБ-мононуклеоз',
+        workup: 'Оценка дыхательных путей/миндалин и предупреждение о риске травмы селезёнки',
+        therapy: 'Симптоматическая терапия, гидратация и ограничение контактного спорта',
+        monitoring: 'Температура, АЛТ/АСТ, ОАК и размеры селезёнки'
+      },
+      {
+        title: 'Clostridioides difficile-ассоциированный колит после антибиотикотерапии',
+        specialty: 'Инфекционные болезни',
+        patient: 'Женщина, 64 года',
+        onset: '4 дня',
+        complaint: 'частый водянистый стул (до 8–10 раз/сут), спазмы в животе, субфебрилитет',
+        history: 'курс антибиотиков 2 недели назад',
+        exam: 'болезненность по ходу толстой кишки, признаков перитонита нет',
+        labs: [
+          { name: 'Токсины A/B или ПЦР C. difficile', value: 'Положительно', ref: 'Отрицательно', status: 'Подтверждён C. difficile' },
+          { name: 'Лейкоциты крови', value: '16.4 × 10⁹/л', ref: '4.0–9.0 × 10⁹/л', status: 'Лейкоцитоз' },
+          { name: 'Креатинин / Альбумин', value: '116 мкмоль/л / 32 г/л', ref: '62–115 / 35–50 г/л', status: 'Обезвоживание, альбумин ↓' },
+          { name: 'Калий / Натрий', value: '3.5 ммоль/л / 137 ммоль/л', ref: '3.5–5.1 / 136–145', status: 'Нижняя граница K+' },
+          { name: 'C-реактивный белок (СРБ)', value: '68 мг/л', ref: '< 5 мг/л', status: 'Повышен' }
+        ],
+        syndrome: 'Clostridioides difficile-ассоциированный колит',
+        labFocus: 'Положительный тест на C. difficile при лейкоцитозе 16.4 × 10⁹/л, СРБ 68 мг/л и альбумине 32 г/л подтверждает антибиотик-ассоциированный колит',
+        workup: 'Отмена спровоцировавшего антибиотика (если возможно) и оценка признаков тяжести',
+        therapy: 'Целевая терапия против C. difficile (ванкомицин перорально или фидаксомицин) и регидратация',
+        monitoring: 'Частота стула, лейкоциты, креатинин, K+, лактат и осмотр живота'
+      },
+      {
+        title: 'Хронический вирусный гепатит B с репликацией (HBV DNA+ и HBsAg+)',
+        specialty: 'Инфекционные болезни',
+        patient: 'Мужчина, 40 лет',
+        onset: 'плановое выявление',
+        complaint: 'периодическая утомляемость, активных болей нет',
+        history: 'вакцинации от гепатита B не проводилось',
+        exam: 'желтухи и асцита нет, печень у края рёберной дуги',
+        labs: [
+          { name: 'HBsAg / Anti-HBc total', value: 'Положительны / Положительны', ref: 'Отрицательно', status: 'Хроническая HBV-инфекция' },
+          { name: 'HBV DNA', value: '48 000 МЕ/мл', ref: 'Не определяется', status: 'Активная репликация' },
+          { name: 'АЛТ / АСТ', value: '68 / 46 Ед/л', ref: '< 41 / < 37 Ед/л', status: 'Умеренный цитолиз' },
+          { name: 'Билирубин / МНО', value: '15 мкмоль/л / 1.02', ref: '3.4–20.5 / 0.85–1.15', status: 'Норма' },
+          { name: 'Anti-HCV / Anti-HIV', value: 'Отрицательны', ref: 'Отрицательно', status: 'Отрицательно' }
+        ],
+        syndrome: 'Хронический вирусный гепатит B с активной репликацией',
+        labFocus: 'HBsAg+, HBV DNA 48 000 МЕ/мл и АЛТ 68 Ед/л при МНО 1.02 указывают на активный хронический гепатит B без декомпенсации',
+        workup: 'Оценка степени фиброза печени и консультация гепатолога',
+        therapy: 'Противовирусная терапия по показаниям и отказ от алкоголя',
+        monitoring: 'АЛТ, HBV DNA и оценка фиброза печени'
+      },
+      {
+        title: 'Острый подагрический артрит с гиперурикемией и повышением СРБ',
+        specialty: 'Ревматология',
+        patient: 'Мужчина, 51 год',
+        onset: '1 день',
+        complaint: 'резкая боль, покраснение и припухлость 1-го плюснефалангового сустава стопы',
+        history: 'ночное начало после мяса и алкоголя, повторные приступы',
+        exam: 'температура 37.4 °C, резкая болезненность в области сустава стопы',
+        labs: [
+          { name: 'Мочевая кислота сыворотки', value: '540 мкмоль/л', ref: '202–416 мкмоль/л', status: 'Гиперурикемия' },
+          { name: 'C-реактивный белок (СРБ)', value: '92 мг/л', ref: '< 5 мг/л', status: 'Резко повышен' },
+          { name: 'Лейкоциты / СОЭ', value: '11.4 × 10⁹/л / 44 мм/ч', ref: '4.0–9.0 / 2–15 мм/ч', status: 'Повышены' },
+          { name: 'Креатинин / рСКФ', value: '106 мкмоль/л / 72 мл/мин/1.73 м²', ref: 'рСКФ ≥ 90 мл/мин', status: 'Умеренно снижена' },
+          { name: 'Триглицериды', value: '2.5 ммоль/л', ref: '< 1.7 ммоль/л', status: 'Повышены' }
+        ],
+        syndrome: 'Острый подагрический артрит на фоне гиперурикемии',
+        labFocus: 'Мочевая кислота 540 мкмоль/л и острый воспалительный ответ (СРБ 92 мг/л, СОЭ 44 мм/ч) подтверждают подагру',
+        workup: 'При необходимости — артроцентез с микроскопией синовиальной жидкости и УЗИ суставов',
+        therapy: 'Купирование приступа (НПВП, колхицин или ГКС); уратснижающая терапия — с низкой дозы под прикрытием профилактики',
+        monitoring: 'Купирование боли, СРБ, креатинин/рСКФ и мочевая кислота (< 360 мкмоль/л)'
+      },
+      {
+        title: 'Серопозитивный ревматоидный артрит с РФ+, АЦЦП+ и ростом СРБ/СОЭ',
+        specialty: 'Ревматология',
+        patient: 'Женщина, 44 года',
+        onset: '4 месяца',
+        complaint: 'симметричная боль и припухлость суставов кистей и лучезапястных, утренняя скованность > 2 ч',
+        history: 'постепенное симметричное начало, утомляемость',
+        exam: 'синовит мелких суставов кистей, ревматоидные узелки на предплечьях',
+        labs: [
+          { name: 'АЦЦП', value: '240 Ед/мл', ref: '< 20 Ед/мл', status: 'Резко положительны' },
+          { name: 'Ревматоидный фактор (РФ)', value: '168 МЕ/мл', ref: '< 15 МЕ/мл', status: 'Положителен' },
+          { name: 'C-реактивный белок / СОЭ', value: '48 мг/л / 52 мм/ч', ref: '< 5 мг/л / 2–15 мм/ч', status: 'Высокая активность' },
+          { name: 'Гемоглобин / Тромбоциты', value: '112 г/л / 445 × 10⁹/л', ref: '120–160 / 150–400', status: 'Анемия воспаления, тромбоцитоз' },
+          { name: 'АЛТ / АСТ / Креатинин', value: '21 / 19 Ед/л / 74 мкмоль/л', ref: '< 34 / < 31 / 53–97', status: 'Норма' }
+        ],
+        syndrome: 'Серопозитивный ревматоидный артрит высокой активности',
+        labFocus: 'АЦЦП 240 Ед/мл, РФ 168 МЕ/мл, СРБ 48 мг/л, СОЭ 52 мм/ч и Hb 112 г/л подтверждают активный ревматоидный артрит',
+        workup: 'Рентгенография или УЗИ суставов кистей/стоп и оценка активности (DAS28)',
+        therapy: 'Базисная противовоспалительная терапия (метотрексат с фолиевой кислотой) и симптоматическая/гормональная поддержка по показаниям',
+        monitoring: 'DAS28, СРБ, СОЭ, ОАК и АЛТ/АСТ/креатинин'
+      },
+      {
+        title: 'Системная красная волчанка с АНА+, анти-dsDNA+, гипокомплементемией и лейкопенией',
+        specialty: 'Ревматология',
+        patient: 'Женщина, 25 лет',
+        onset: '2 месяца',
+        complaint: 'сыпь на скулах и носу (фоточувствительность), артралгии, выпадение волос',
+        history: 'язвы в полости рта, утомляемость',
+        exam: 'малярная эритема, припухлость суставов кистей',
+        labs: [
+          { name: 'АНА', value: '1:1280', ref: '< 1:80', status: 'Высокий титр' },
+          { name: 'Анти-dsDNA', value: '195 МЕ/мл', ref: '< 25 МЕ/мл', status: 'Резко повышены' },
+          { name: 'Комплемент C3 / C4', value: '0.48 / 0.07 г/л', ref: '0.90–1.80 / 0.10–0.40 г/л', status: 'Снижены' },
+          { name: 'Лейкоциты / Лимфоциты', value: '3.1 × 10⁹/л / 0.78 × 10⁹/л', ref: '4.0–9.0 / 1.2–3.0', status: 'Лейкопения и лимфопения' },
+          { name: 'UACR / Моча', value: '380 мг/г / белок 0.45 г/л', ref: '< 30 мг/г', status: 'Возможен люпус-нефрит' }
+        ],
+        syndrome: 'Системная красная волчанка высокой иммунологической активности',
+        labFocus: 'АНА 1:1280, анти-dsDNA 195 МЕ/мл, низкие C3/C4, лейкопения 3.1 × 10⁹/л и UACR 380 мг/г указывают на активную СКВ с возможным вовлечением почек',
+        workup: 'Суточная протеинурия, креатинин/рСКФ и наблюдение ревматолога/нефролога',
+        therapy: 'Гидроксихлорохин, системные ГКС и иммуносупрессивная терапия по органному вовлечению',
+        monitoring: 'C3, C4, anti-dsDNA, ОАК, креатинин, белок мочи и АД'
+      },
+      {
+        title: 'Гигантоклеточный артериит с резко повышенными СОЭ/СРБ и височной болью',
+        specialty: 'Ревматология',
+        patient: 'Женщина, 69 лет',
+        onset: '3 недели',
+        complaint: 'пульсирующая боль в виске, боль в жевательных мышцах при еде, затуманивание зрения',
+        history: 'утренняя скованность в плечевом поясе, субфебрилитет',
+        exam: 'уплотнённая болезненная височная артерия при сниженной пульсации',
+        labs: [
+          { name: 'СОЭ', value: '98 мм/ч', ref: '2–30 мм/ч', status: 'Резко повышена' },
+          { name: 'C-реактивный белок (СРБ)', value: '124 мг/л', ref: '< 5 мг/л', status: 'Резко повышен' },
+          { name: 'Тромбоциты / Гемоглобин', value: '485 × 10⁹/л / 109 г/л', ref: '150–400 / 120–160', status: 'Тромбоцитоз и анемия воспаления' },
+          { name: 'Щелочная фосфатаза (ЩФ)', value: '136 Ед/л', ref: '35–104 Ед/л', status: 'Умеренно повышена' },
+          { name: 'Креатинин', value: '82 мкмоль/л', ref: '53–97 мкмоль/л', status: 'Норма' }
+        ],
+        syndrome: 'Гигантоклеточный артериит с риском потери зрения',
+        labFocus: 'СОЭ 98 мм/ч, СРБ 124 мг/л, тромбоциты 485 × 10⁹/л и Hb 109 г/л на фоне височной и жевательной боли требуют немедленной защиты зрения',
+        workup: 'УЗИ височных/крупных сосудов или биопсия височной артерии и срочный осмотр офтальмолога',
+        therapy: 'Немедленный старт высоких доз системных ГКС (при зрительных симптомах — пульс-терапия)',
+        monitoring: 'Зрение, СОЭ, СРБ, ОАК и профилактика осложнений ГКС'
+      },
+      {
+        title: 'Полимиозит с резким повышением КФК, АСТ/АЛТ и проксимальной слабостью',
+        specialty: 'Ревматология',
+        patient: 'Женщина, 47 лет',
+        onset: '6 недель',
+        complaint: 'симметричная слабость в плечах и бёдрах, боли в мышцах',
+        history: 'похудела на 3 кг',
+        exam: 'снижение мышечной силы в проксимальных группах мышц, рефлексы сохранены',
+        labs: [
+          { name: 'КФК', value: '6850 Ед/л', ref: '26–192 Ед/л', status: 'Резко повышена' },
+          { name: 'АСТ / АЛТ', value: '245 / 178 Ед/л', ref: '< 31 / < 34 Ед/л', status: 'Повышены (мышечный релиз)' },
+          { name: 'ЛДГ', value: '740 Ед/л', ref: '120–246 Ед/л', status: 'Повышена' },
+          { name: 'ТТГ', value: '2.0 мМЕ/л', ref: '0.4–4.0 мМЕ/л', status: 'Норма' },
+          { name: 'Креатинин', value: '76 мкмоль/л', ref: '53–97 мкмоль/л', status: 'Норма' }
+        ],
+        syndrome: 'Воспалительная миопатия (полимиозит)',
+        labFocus: 'КФК 6850 Ед/л, АСТ 245 Ед/л, АЛТ 178 Ед/л и ЛДГ 740 Ед/л при нормальном ТТГ 2.0 мМЕ/л подтверждают выраженное мышечное повреждение',
+        workup: 'МРТ мышц, ЭМГ, панель миозитных антител и скрининг лёгких/онкорисков',
+        therapy: 'Системные ГКС первой линии и иммуносупрессивная терапия под контролем ревматолога',
+        monitoring: 'Мышечная сила, КФК, АЛТ/АСТ, ЛДГ и дыхательная/глотательная функция'
+      },
+      {
+        title: 'Острый аппендицит с нейтрофильным лейкоцитозом и повышением СРБ',
+        specialty: 'Хирургия',
+        patient: 'Мужчина, 26 лет',
+        onset: '14 часов',
+        complaint: 'боль в животе со смещением в правую подвздошную область, тошнота, рвота',
+        history: 'острое начало без диареи или дизурии, температура 37.9 °C',
+        exam: 'болезненность в точке Мак-Бурнея, положительные симптомы Щёткина — Блюмберга и Ровзинга',
+        labs: [
+          { name: 'Лейкоциты / Нейтрофилы', value: '16.2 × 10⁹/л / 83%', ref: '4.0–9.0 / 47–72%', status: 'Нейтрофильный лейкоцитоз' },
+          { name: 'C-реактивный белок (СРБ)', value: '74 мг/л', ref: '< 5 мг/л', status: 'Повышен' },
+          { name: 'Общий анализ мочи', value: 'Лейкоциты 2–3 в п/зр, эритроциты 1–2', ref: 'Норма', status: 'Норма' },
+          { name: 'Креатинин / Калий', value: '86 мкмоль/л / 4.0 ммоль/л', ref: '62–115 / 3.5–5.1', status: 'Норма' },
+          { name: 'Лактат крови', value: '1.5 ммоль/л', ref: '0.5–2.0 ммоль/л', status: 'Норма' }
+        ],
+        syndrome: 'Острый аппендицит с перитонеальными симптомами',
+        labFocus: 'Лейкоцитоз 16.2 × 10⁹/л с нейтрофилией 83% и СРБ 74 мг/л при нормальном анализе мочи поддерживают острый аппендицит',
+        workup: 'УЗИ или КТ ОБП при сомнительной картине и осмотр хирурга',
+        therapy: 'Предоперационная инфузия, антибиотикопрофилактика/терапия и аппендэктомия',
+        monitoring: 'Абдоминальный статус, температура, лейкоциты, СРБ и лактат'
+      },
+      {
+        title: 'Острый калькулёзный холецистит с лейкоцитозом, СРБ и умеренным холестазом',
+        specialty: 'Хирургия',
+        patient: 'Женщина, 54 года',
+        onset: '36 часов',
+        complaint: 'интенсивная боль в правом подреберье с иррадиацией в правую лопатку, тошнота, рвота, лихорадка 38.2 °C',
+        history: 'камни желчного пузыря по УЗИ, приступ после жирной пищи',
+        exam: 'положительный симптом Мёрфи, напряжение мышц в правом подреберье',
+        labs: [
+          { name: 'Лейкоциты / Нейтрофилы', value: '15.4 × 10⁹/л / 79%', ref: '4.0–9.0 / 47–72%', status: 'Лейкоцитоз' },
+          { name: 'C-реактивный белок (СРБ)', value: '98 мг/л', ref: '< 5 мг/л', status: 'Резко повышен' },
+          { name: 'Билирубин общий / прямой', value: '32 / 19 мкмоль/л', ref: '3.4–20.5 / < 5.0', status: 'Умеренно повышен' },
+          { name: 'ЩФ / АЛТ', value: '162 / 64 Ед/л', ref: '35–104 / < 34 Ед/л', status: 'Умеренно повышены' },
+          { name: 'Липаза крови', value: '42 Ед/л', ref: '13–60 Ед/л', status: 'Норма' }
+        ],
+        syndrome: 'Острый калькулёзный холецистит',
+        labFocus: 'Лейкоцитоз 15.4 × 10⁹/л, СРБ 98 мг/л и умеренный рост билирубина 32 мкмоль/л / ЩФ 162 Ед/л при нормальной липазе 42 Ед/л поддерживают острый холецистит',
+        workup: 'УЗИ ОБП для оценки стенки желчного пузыря, конкремента и общего желчного протока',
+        therapy: 'Инфузионная терапия, анальгетики, антибиотики по показаниям и холецистэктомия',
+        monitoring: 'Температура, боль, СРБ, лейкоциты, билирубин и ЩФ/АЛТ'
+      },
+      {
+        title: 'Перфоративная язва с картиной перитонита, лейкоцитозом и ростом лактата',
+        specialty: 'Хирургия',
+        patient: 'Мужчина, 45 лет',
+        onset: '4 часа',
+        complaint: 'внезапная «кинжальная» боль в эпигастрии, распространившаяся по всему животу',
+        history: 'язвенная болезнь, длительный приём НПВП, курение',
+        exam: 'АД 108/70 мм рт. ст., ЧСС 112/мин, «доскообразный» живот, симптом Щёткина — Блюмберга положительный',
+        labs: [
+          { name: 'Лейкоциты крови', value: '17.6 × 10⁹/л', ref: '4.0–9.0 × 10⁹/л', status: 'Лейкоцитоз' },
+          { name: 'Лактат крови', value: '2.6 ммоль/л', ref: '0.5–2.0 ммоль/л', status: 'Повышен' },
+          { name: 'C-реактивный белок (СРБ)', value: '56 мг/л', ref: '< 5 мг/л', status: 'Повышен' },
+          { name: 'Креатинин / Калий', value: '112 мкмоль/л / 3.7 ммоль/л', ref: '62–115 / 3.5–5.1', status: 'Верхняя граница креатинина' },
+          { name: 'Гемоглобин', value: '154 г/л', ref: '130–170 г/л', status: 'Норма' }
+        ],
+        syndrome: 'Перфорация полого органа и острый перитонит',
+        labFocus: 'Лейкоцитоз 17.6 × 10⁹/л, СРБ 56 мг/л и лактат 2.6 ммоль/л на фоне клиники перитонита требуют неотложного хирургического решения',
+        workup: 'Обзорная рентгенография или КТ ОБП (свободный газ) и экстренный осмотр хирурга',
+        therapy: 'Отказ от перорального приёма, инфузия, антибиотики и экстренная операция',
+        monitoring: 'Гемодинамика, лактат, КЩС, электролиты и диурез'
+      },
+      {
+        title: 'Острая кишечная непроходимость с гипокалиемией, метаболическим алкалозом и дегидратацией',
+        specialty: 'Хирургия',
+        patient: 'Женщина, 58 лет',
+        onset: '24 часа',
+        complaint: 'схваткообразные боли в животе, рвота, задержка стула и газов, вздутие',
+        history: 'операция на брюшной полости в анамнезе',
+        exam: 'асимметричное вздутие живота, усиленная перистальтика / «шум плеска»',
+        labs: [
+          { name: 'Калий / Натрий сыворотки', value: '3.1 ммоль/л / 135 ммоль/л', ref: '3.5–5.1 / 136–145', status: 'Гипокалиемия' },
+          { name: 'Венозный pH / HCO3-', value: '7.46 / 31 ммоль/л', ref: '7.31–7.41 / 22–26', status: 'Метаболический алкалоз' },
+          { name: 'Гематокрит / Мочевина', value: '48% / 13.4 ммоль/л', ref: '36–46% / 2.5–8.3', status: 'Дегидратация' },
+          { name: 'Лактат крови', value: '2.3 ммоль/л', ref: '0.5–2.0 ммоль/л', status: 'Умеренно повышен' },
+          { name: 'Лейкоциты', value: '12.4 × 10⁹/л', ref: '4.0–9.0 × 10⁹/л', status: 'Умеренный лейкоцитоз' }
+        ],
+        syndrome: 'Острая кишечная непроходимость с водно-электролитными нарушениями',
+        labFocus: 'Гипокалиемия 3.1 ммоль/л, pH 7.46, HCO3- 31 ммоль/л, гематокрит 48% и мочевина 13.4 ммоль/л отражают потерю жидкости и электролитов при кишечной обструкции',
+        workup: 'Рентгенография или КТ ОБП и осмотр хирурга',
+        therapy: 'Регидратация, коррекция K+ и электролитов, декомпрессия и хирургическое лечение по показаниям',
+        monitoring: 'K+, Na+, HCO3-, лактат, гематокрит и диурез'
+      },
+      {
+        title: 'Тяжёлый острый панкреатит с гипокальциемией, ростом СРБ и липазы',
+        specialty: 'Хирургия',
+        patient: 'Мужчина, 52 года',
+        onset: '48 часов',
+        complaint: 'опоясывающая боль в верхних отделах живота, рвота, одышка, слабость',
+        history: 'желчнокаменная болезнь или приём алкоголя',
+        exam: 'АД 102/66 мм рт. ст., ЧСС 114/мин, ЧД 24/мин, болезненность в эпигастрии',
+        labs: [
+          { name: 'Липаза сыворотки', value: '1640 Ед/л', ref: '13–60 Ед/л', status: 'Резко повышена' },
+          { name: 'C-реактивный белок (СРБ)', value: '188 мг/л', ref: '< 5 мг/л', status: 'Высокий маркер тяжести' },
+          { name: 'Кальций общий / ионизированный', value: '1.94 / 1.02 ммоль/л', ref: '2.15–2.55 / 1.15–1.30', status: 'Гипокальциемия' },
+          { name: 'Глюкоза / Гематокрит', value: '9.8 ммоль/л / 49%', ref: '3.9–6.0 / 39–50%', status: 'Гипергликемия и гемоконцентрация' },
+          { name: 'Креатинин / Лактат', value: '138 мкмоль/л / 2.5 ммоль/л', ref: '62–115 / 0.5–2.0', status: 'Органное напряжение' }
+        ],
+        syndrome: 'Тяжёлый острый панкреатит с гипокальциемией и системным воспалением',
+        labFocus: 'СРБ 188 мг/л, гипокальциемия 1.94 ммоль/л, гематокрит 49%, глюкоза 9.8 ммоль/л и креатинин 138 мкмоль/л указывают на тяжёлое течение острого панкреатита',
+        workup: 'Контрастная КТ ОБП (в сроки оценки некроза при показаниях), УЗИ желчевыводящих путей и мониторинг органных функций',
+        therapy: 'Целенаправленная инфузионная терапия, обезболивание, нутритивная поддержка и междисциплинарное ведение',
+        monitoring: 'СРБ, кальций, креатинин, гематокрит, глюкоза, лактат и дыхательная функция'
+      }
+    ];
+
+    function scaleNumericString(rawStr, roundIndex, itemIndex) {
+      const text = String(rawStr || '');
+      const delta = ((roundIndex % 5) - 2) * (itemIndex % 2 === 0 ? 0.04 : -0.03);
+      const factor = Math.max(0.75, 1 + delta);
+      return text.replace(/(\d+(?:\.\d+)?)/g, (match) => {
+        const val = Number(match);
+        if (!Number.isFinite(val) || val === 0) return match;
+        if (match.includes('.')) {
+          const dec = match.split('.')[1].length;
+          return (val * factor).toFixed(dec);
+        }
+        return String(Math.max(1, Math.round(val * factor)));
+      });
+    }
+
+    function generateOneHundredCases() {
+      const cases = [];
+      const personas = [
+        'Соколова Анна Сергеевна',
+        'Соколов Алексей Петрович',
+        'Морозова Елена Викторовна',
+        'Морозов Дмитрий Николаевич',
+        'Волкова Ольга Андреевна',
+        'Волков Сергей Иванович',
+        'Лебедева Наталья Павловна',
+        'Лебедев Артём Олегович',
+        'Новикова Мария Дмитриевна',
+        'Новиков Игорь Александрович'
+      ];
+
+      for (let i = 0; i < 100; i++) {
+        const num = i + 1;
+        const id = `case-${String(num).padStart(3, '0')}`;
+        const specialty = SPECIALTIES_LIST[i % SPECIALTIES_LIST.length];
+        const bySpec = SEED_SCENARIOS.filter((s) => s.specialty === specialty);
+        const specRound = Math.floor(i / SPECIALTIES_LIST.length);
+        const base = bySpec[specRound % bySpec.length] || SEED_SCENARIOS[i % SEED_SCENARIOS.length];
+        const variationRound = Math.floor(specRound / Math.max(1, bySpec.length));
+
+        const isFemale = /женщин|девушк/i.test(base.patient);
+        const persona = personas[(i * 2 + (isFemale ? 0 : 1)) % personas.length];
+
+        const labs = (base.labs || []).map((lab, lIdx) => ({
+          name: lab.name,
+          value: variationRound === 0 ? lab.value : scaleNumericString(lab.value, variationRound, lIdx),
+          ref: lab.ref,
+          status: lab.status
+        }));
+
+        const lab1 = labs[0] || { name: 'Показатель 1', value: 'изменён', ref: 'норма', status: 'Отклонение' };
+        const lab2 = labs[1] || { name: 'Показатель 2', value: 'оценён', ref: 'норма', status: 'Контроль' };
+        const lab3 = labs[2] || { name: 'Показатель 3', value: 'оценён', ref: 'норма', status: 'Оценка' };
+
+        const title =
+          variationRound === 0
+            ? base.title
+            : `${base.title} — случай #${num} (${persona})`;
+
+        const vignette =
+          `Кейс #${num} (${specialty}). Пациент: ${persona} (${base.patient}). Длительность проявлений: ${base.onset}. ` +
+          `Основные жалобы: ${base.complaint}. При обследовании зафиксированы изменения: ${lab1.name} = ${lab1.value} (референс: ${lab1.ref}; ${lab1.status}) и ${lab2.name} = ${lab2.value}.`;
+
+        const history = `Анамнез: ${base.history}. Сопоставление жалоб с показателем ${lab2.name} (${lab2.value}, ${lab2.status}) помогает уточнить происхождение симптомов.`;
+        const instrumental = `Осмотр и инструментальные данные: ${base.exam}. Дополнительно оценён показатель ${lab3.name} (${lab3.value}; ${lab3.status}).`;
+
+        const questions = [
+          {
+            id: `${id}-q1`,
+            focus: 'Ведущий синдром и диагноз',
+            text: `Какой клинический синдром или диагноз наиболее точно соответствует случаю #${num} (${persona}) при ${lab1.name} = ${lab1.value}?`,
+            options: [
+              base.syndrome,
+              `Функциональное расстройство без связи с ${lab1.name} и объективными данными`,
+              'Изолированный дефицит фолиевой кислоты без изменений в профиле',
+              'Доброкачественная гипербилирубинемия без патологического процесса'
+            ],
+            correctIndex: 0,
+            explanation: `Жалобы (${base.complaint}) и данные осмотра (${base.exam}) укладываются в синдром «${base.syndrome}».`,
+            labExplanation: `${lab1.name} (${lab1.value} при норме ${lab1.ref}, статус: ${lab1.status}) вместе с ${lab2.name} (${lab2.value}) подтверждает данный диагноз.`
+          },
+          {
+            id: `${id}-q2`,
+            focus: 'Интерпретация лаборатории',
+            text: `Как интерпретировать ${lab1.name} (${lab1.value}, референс ${lab1.ref}) в сочетании с ${lab2.name} (${lab2.value}) в этом кейсе?`,
+            options: [
+              base.labFocus,
+              `Показатель ${lab1.name} (${lab1.value}) не связан с состоянием пациента и не требует учёта`,
+              `Значение ${lab2.name} (${lab2.value}) полностью исключает «${base.syndrome}»`,
+              'Оба показателя всегда являются следствием гемолиза пробирки'
+            ],
+            correctIndex: 0,
+            explanation: `Оценка ${lab1.name} (${lab1.value}) и ${lab2.name} (${lab2.value}) раскрывает патогенез выявленных нарушений.`,
+            labExplanation: `${base.labFocus}. Дополнительный маркер ${lab3.name} (${lab3.value}) уточняет тяжесть и сопутствующие сдвиги.`
+          },
+          {
+            id: `${id}-q3`,
+            focus: 'Дообследование',
+            text: `Какой шаг дообследования наиболее целесообразен по профилю «${specialty}» с учётом ${lab3.name} (${lab3.value})?`,
+            options: [
+              base.workup,
+              'Ограничиться общим анализом мочи без уточнения причины и рисков',
+              'Начать агрессивное вмешательство без учёта лабораторных данных',
+              'Отложить любое обследование на 6 месяцев без контроля'
+            ],
+            correctIndex: 0,
+            explanation: `План обследования опирается на анамнез (${base.history}) и показатели ${lab1.name} (${lab1.value}).`,
+            labExplanation: `При ${lab3.name} = ${lab3.value} (${lab3.status}) выбранное дообследование (${base.workup}) позволяет уточнить диагноз и избежать ошибок.`
+          },
+          {
+            id: `${id}-q4`,
+            focus: 'Тактика лечения',
+            text: `Какая тактика ведения наиболее обоснована при диагнозе «${base.title}»?`,
+            options: [
+              base.therapy,
+              'Назначить симптоматическое средство без воздействия на причину и лабораторию',
+              'Использовать терапию, противоречащую выявленным показателям',
+              'Прекратить наблюдение после первичного осмотра'
+            ],
+            correctIndex: 0,
+            explanation: `Лечебная тактика (${base.therapy}) направлена на «${base.syndrome}» с учётом состояния пациента.`,
+            labExplanation: `При выборе терапии необходимо учитывать ${lab1.name} (${lab1.value}), ${lab2.name} (${lab2.value}) и ${lab3.name} (${lab3.value}).`
+          },
+          {
+            id: `${id}-q5`,
+            focus: 'Контроль в динамике',
+            text: `Что необходимо контролировать в динамике для оценки эффективности и безопасности терапии в кейсе #${num}?`,
+            options: [
+              base.monitoring,
+              'Только массу тела без повторной оценки лабораторных показателей',
+              'Не повторять анализы даже при ухудшении симптомов',
+              'Ориентироваться только на самочувствие, игнорируя отклонения анализов'
+            ],
+            correctIndex: 0,
+            explanation: `Динамический контроль (${base.monitoring}) позволяет своевременно оценить ответ на лечение и риски осложнений.`,
+            labExplanation: `Повторная проверка ${lab1.name} (исходно ${lab1.value}) и ${lab2.name} (исходно ${lab2.value}) объективно подтверждает динамику процесса.`
+          }
+        ];
+
+        cases.push({
+          id,
+          title,
+          specialty,
+          vignette,
+          history,
+          instrumental,
+          labs,
+          questions
+        });
+      }
+
+      return cases;
+    }
+
+    const BUILTIN_100_CASES = generateOneHundredCases();
+
+    // =========================================================================
+    // 3. СОСТОЯНИЕ И БЕЗОПАСНОЕ ХРАНЕНИЕ (LOCALSTORAGE)
+    // =========================================================================
+    function safeReadStorage(key, fallback) {
+      try {
+        const raw = localStorage.getItem(key);
+        if (!raw) return fallback;
+        return JSON.parse(raw);
+      } catch (e) {
+        console.warn('Ошибка чтения localStorage:', key, e);
+        return fallback;
+      }
+    }
+
+    function safeWriteStorage(key, value) {
+      try {
+        localStorage.setItem(key, JSON.stringify(value));
+      } catch (e) {
+        console.warn('Ошибка записи localStorage:', key, e);
+      }
+    }
+
+    function loadSettings() {
+      const saved = safeReadStorage(STORAGE_KEYS.SETTINGS, {});
+      return {
+        teacherPin: String(saved.teacherPin || DEFAULT_PIN),
+        scriptUrl: String(saved.scriptUrl || DEFAULT_SCRIPT_URL),
+        scriptToken: String(saved.scriptToken || DEFAULT_SCRIPT_TOKEN),
+        supabaseUrl: String(saved.supabaseUrl || ''),
+        supabaseAnonKey: String(saved.supabaseAnonKey || '')
+      };
+    }
+
+    function loadCasesBank() {
+      const saved = safeReadStorage(STORAGE_KEYS.CASES, null);
+      if (Array.isArray(saved) && saved.length > 0) {
+        return saved;
+      }
+      return structuredClone(BUILTIN_100_CASES);
+    }
+
+    function loadAttempts() {
+      const saved = safeReadStorage(STORAGE_KEYS.ATTEMPTS, []);
+      return Array.isArray(saved) ? saved : [];
+    }
+
+    let appSettings = loadSettings();
+    let casesBank = loadCasesBank();
+    let attemptsHistory = loadAttempts();
+    let isTeacherAuthorized = false;
+
+    let activeSession = {
+      running: false,
+      mode: 'single', // 'single' | 'all'
+      steps: [], // { caseItem, question }
+      index: 0,
+      selectedOption: null,
+      answered: false,
+      score: 0,
+      startTime: 0,
+      timerId: null,
+      lastAttempt: null
+    };
+
+    // =========================================================================
+    // 4. УВЕДОМЛЕНИЯ И ВСПОМОГАТЕЛЬНЫЕ ФУНКЦИИ
+    // =========================================================================
+    function showStatus(msg, kind = 'info') {
+      const banner = document.getElementById('statusBanner');
+      const inner = document.getElementById('statusBannerInner');
+      const text = document.getElementById('statusBannerText');
+      if (!banner || !inner || !text) return;
+
+      const palette = {
+        info: 'bg-sky-50 text-sky-900 border-sky-200',
+        success: 'bg-emerald-50 text-emerald-900 border-emerald-200',
+        warning: 'bg-amber-50 text-amber-900 border-amber-200',
+        error: 'bg-rose-50 text-rose-900 border-rose-200'
+      };
+
+      inner.className = `rounded-xl px-4 py-3 text-xs sm:text-sm font-medium flex items-center justify-between gap-3 border ${palette[kind] || palette.info}`;
+      text.textContent = msg;
+      banner.classList.remove('hidden');
+    }
+
+    function hideStatus() {
+      const banner = document.getElementById('statusBanner');
+      if (banner) banner.classList.add('hidden');
+    }
+
+    function escapeHtml(value) {
+      return String(value ?? '')
+        .replaceAll('&', '&amp;')
+        .replaceAll('<', '&lt;')
+        .replaceAll('>', '&gt;')
+        .replaceAll('"', '&quot;')
+        .replaceAll("'", '&#39;');
+    }
+
+    function formatTimeSec(totalSec) {
+      const sec = Math.max(0, Number(totalSec) || 0);
+      const m = String(Math.floor(sec / 60)).padStart(2, '0');
+      const s = String(sec % 60).padStart(2, '0');
+      return `${m}:${s}`;
+    }
+
+    function getStudentProfileInput() {
+      const nameRaw = (document.getElementById('studentNameInput')?.value || '').trim();
+      const groupRaw = (document.getElementById('studentGroupInput')?.value || '').trim();
+      safeWriteStorage(STORAGE_KEYS.STUDENT, { name: nameRaw, group: groupRaw });
+      return {
+        name: nameRaw || 'Студент (без имени)',
+        group: groupRaw || 'Без группы'
+      };
+    }
+
+    // =========================================================================
+    // 5. ФИЛЬТРАЦИЯ ПО ПРОФИЛЯМ, ВЫБОР КЕЙСА И КАТАЛОГ
+    // =========================================================================
+    function getSelectedSpecialty() {
+      const el = document.getElementById('specialtyFilter');
+      return el && el.value ? el.value : 'ALL';
+    }
+
+    function getSearchQuery() {
+      const el = document.getElementById('catalogSearchInput');
+      return (el?.value || '').trim().toLowerCase();
+    }
+
+    function getFilteredCases() {
+      const spec = getSelectedSpecialty();
+      const query = getSearchQuery();
+
+      return casesBank.filter((c) => {
+        const cSpec = c.specialty || 'Терапия';
+        const matchSpec = spec === 'ALL' || cSpec === spec;
+        if (!matchSpec) return false;
+        if (!query) return true;
+        const blob = [
+          c.id,
+          c.title,
+          cSpec,
+          c.vignette,
+          c.history,
+          c.instrumental,
+          ...(Array.isArray(c.labs) ? c.labs.map((l) => `${l.name} ${l.value} ${l.status}`) : [])
+        ]
+          .join(' ')
+          .toLowerCase();
+        return blob.includes(query);
+      });
+    }
+
+    function renderSpecialtyControls() {
+      const selectEl = document.getElementById('specialtyFilter');
+      const chipsEl = document.getElementById('specialtyChips');
+      if (!selectEl || !chipsEl) return;
+
+      const bankSpecs = Array.from(new Set(casesBank.map((c) => c.specialty || 'Терапия')));
+      const allSpecs = Array.from(new Set([...SPECIALTIES_LIST, ...bankSpecs]));
+      const currentSpec = allSpecs.includes(selectEl.value) || selectEl.value === 'ALL' ? selectEl.value : 'ALL';
+
+      selectEl.innerHTML =
+        `<option value="ALL">Все профили (${casesBank.length} кейсов)</option>` +
+        allSpecs.map((s) => `<option value="${escapeHtml(s)}">${escapeHtml(s)}</option>`).join('');
+      selectEl.value = currentSpec;
+
+      const chipItems = ['ALL', ...allSpecs];
+      chipsEl.innerHTML = chipItems
+        .map((s) => {
+          const active = currentSpec === s;
+          const label = s === 'ALL' ? 'Все профили' : s;
+          const cls = active
+            ? 'bg-teal-600 text-white border-teal-600 shadow-sm'
+            : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-teal-50 hover:border-teal-300';
+          return `<button type="button" data-chip-spec="${escapeHtml(s)}" class="spec-chip-btn px-3 py-1.5 rounded-full text-xs font-semibold border transition ${cls}">${escapeHtml(label)}</button>`;
+        })
+        .join('');
+
+      chipsEl.querySelectorAll('.spec-chip-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const nextSpec = btn.getAttribute('data-chip-spec') || 'ALL';
+          selectEl.value = nextSpec;
+          refreshCaseSelectorsAndCatalog();
+        });
+      });
+    }
+
+    function refreshCaseSelectorsAndCatalog() {
+      renderSpecialtyControls();
+
+      const totalQ = casesBank.reduce((acc, c) => acc + (Array.isArray(c.questions) ? c.questions.length : 0), 0);
+      const statsBadge = document.getElementById('bankStatsBadge');
+      if (statsBadge) {
+        statsBadge.textContent = `${casesBank.length} кейсов • ${totalQ} вопросов`;
+      }
+
+      const filtered = getFilteredCases();
+      const caseSelect = document.getElementById('caseSelect');
+      const catalogEl = document.getElementById('caseCatalog');
+      const shownBadge = document.getElementById('catalogShownBadge');
+
+      if (shownBadge) {
+        shownBadge.textContent = `Показано: ${filtered.length} из ${casesBank.length}`;
+      }
+
+      if (caseSelect) {
+        const prevCaseId = caseSelect.value;
+        const pool = filtered.length > 0 ? filtered : casesBank;
+        caseSelect.innerHTML = pool
+          .map((c) => {
+            const globalIdx = casesBank.findIndex((item) => item.id === c.id);
+            const numLabel = globalIdx >= 0 ? `#${globalIdx + 1}` : c.id;
+            return `<option value="${escapeHtml(c.id)}">${numLabel} • [${escapeHtml(c.specialty || 'Терапия')}] ${escapeHtml(c.title)}</option>`;
+          })
+          .join('');
+
+        if (prevCaseId && pool.some((c) => c.id === prevCaseId)) {
+          caseSelect.value = prevCaseId;
+        } else if (pool.length > 0) {
+          caseSelect.value = pool[0].id;
+        }
+      }
+
+      if (catalogEl) {
+        if (!filtered.length) {
+          catalogEl.innerHTML = `<div class="col-span-full rounded-xl border border-slate-200 bg-slate-50 p-6 text-center text-sm text-slate-500">По выбранному профилю или поисковому запросу кейсы не найдены.</div>`;
+        } else {
+          catalogEl.innerHTML = filtered
+            .map((c) => {
+              const globalIdx = casesBank.findIndex((item) => item.id === c.id);
+              const qCount = Array.isArray(c.questions) ? c.questions.length : 0;
+              const lCount = Array.isArray(c.labs) ? c.labs.length : 0;
+              return `
+                <article data-open-case="${escapeHtml(c.id)}" class="catalog-card cursor-pointer rounded-xl border border-slate-200 bg-slate-50/70 hover:bg-white hover:border-teal-400 transition p-4 flex flex-col justify-between gap-3">
+                  <div>
+                    <div class="flex items-center justify-between gap-2 mb-1.5">
+                      <span class="text-xs font-bold text-teal-700">Кейс #${globalIdx + 1} • ${escapeHtml(c.id)}</span>
+                      <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-white border border-slate-200 text-slate-600">${escapeHtml(c.specialty || 'Терапия')}</span>
+                    </div>
+                    <h3 class="text-sm font-bold text-slate-900 leading-snug">${escapeHtml(c.title)}</h3>
+                    <p class="text-xs text-slate-600 mt-1.5 line-clamp-3">${escapeHtml(c.vignette)}</p>
+                  </div>
+                  <div class="pt-2.5 border-t border-slate-200/80 flex items-center justify-between gap-2 text-xs">
+                    <span class="text-slate-500">${lCount} лаб. • ${qCount} вопр.</span>
+                    <button type="button" data-start-card="${escapeHtml(c.id)}" class="btn-card-start px-3 py-1.5 rounded-lg bg-teal-600 text-white font-semibold hover:bg-teal-700 transition">
+                      Начать кейс
+                    </button>
+                  </div>
+                </article>
+              `;
+            })
+            .join('');
+
+          catalogEl.querySelectorAll('.btn-card-start').forEach((btn) => {
+            btn.addEventListener('click', (ev) => {
+              ev.stopPropagation();
+              const cid = btn.getAttribute('data-start-card');
+              if (cid) startCaseSession('single', cid);
+            });
+          });
+
+          catalogEl.querySelectorAll('.catalog-card').forEach((card) => {
+            card.addEventListener('click', () => {
+              const cid = card.getAttribute('data-open-case');
+              if (cid) startCaseSession('single', cid);
+            });
+          });
+        }
+      }
+
+      renderRecentAttempts();
+      if (isTeacherAuthorized) {
+        renderTeacherAll();
+      }
+    }
+
+    // =========================================================================
+    // 6. АКТИВНАЯ СЕССИЯ ТРЕНАЖЁРА И РАЗБОР С ЛАБОРАТОРНЫМИ ПОЯСНЕНИЯМИ
+    // =========================================================================
+    function stopTimer() {
+      if (activeSession.timerId) {
+        clearInterval(activeSession.timerId);
+        activeSession.timerId = null;
+      }
+    }
+
+    function tickTimer() {
+      const el = document.getElementById('sessionTimerLabel');
+      if (!el || !activeSession.startTime) return;
+      const elapsed = Math.max(0, Math.floor((Date.now() - activeSession.startTime) / 1000));
+      el.textContent = formatTimeSec(elapsed);
+    }
+
+    function startCaseSession(mode = 'single', forcedCaseId = null) {
+      if (!Array.isArray(casesBank) || casesBank.length === 0) {
+        showStatus('Банк кейсов пуст. Сбросьте банк или добавьте кейс в кабинете преподавателя.', 'error');
+        return;
+      }
+
+      getStudentProfileInput();
+      stopTimer();
+
+      const caseSelect = document.getElementById('caseSelect');
+      const chosenId = forcedCaseId || (caseSelect ? caseSelect.value : '') || casesBank[0].id;
+
+      const steps = [];
+      if (mode === 'all') {
+        casesBank.forEach((c) => {
+          (c.questions || []).forEach((q) => steps.push({ caseItem: c, question: q }));
+        });
+      } else {
+        const found = casesBank.find((c) => c.id === chosenId) || casesBank[0];
+        if (caseSelect) caseSelect.value = found.id;
+        (found.questions || []).forEach((q) => steps.push({ caseItem: found, question: q }));
+      }
+
+      if (!steps.length) {
+        showStatus('В выбранном кейсе нет вопросов.', 'warning');
+        return;
+      }
+
+      activeSession = {
+        running: true,
+        mode,
+        steps,
+        index: 0,
+        selectedOption: null,
+        answered: false,
+        score: 0,
+        startTime: Date.now(),
+        timerId: setInterval(tickTimer, 1000),
+        lastAttempt: null
+      };
+
+      document.getElementById('summaryPanel').classList.add('hidden');
+      document.getElementById('questionPanel').classList.remove('hidden');
+      document.getElementById('activeSessionBox').classList.remove('hidden');
+
+      tickTimer();
+      renderSessionStep();
+      document.getElementById('activeSessionBox').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+
+    function startRandomCaseFromFilter() {
+      const filtered = getFilteredCases();
+      const pool = filtered.length > 0 ? filtered : casesBank;
+      if (!pool.length) {
+        showStatus('Нет доступных кейсов для случайного выбора.', 'warning');
+        return;
+      }
+      const picked = pool[Math.floor(Math.random() * pool.length)];
+      startCaseSession('single', picked.id);
+    }
+
+    function renderSessionStep() {
+      const step = activeSession.steps[activeSession.index];
+      if (!step) return;
+
+      const { caseItem, question } = step;
+      activeSession.selectedOption = null;
+      activeSession.answered = false;
+
+      document.getElementById('sessionModeBadge').textContent =
+        activeSession.mode === 'all' ? 'Весь банк' : 'Один кейс';
+      document.getElementById('sessionSpecialtyBadge').textContent = caseItem.specialty || 'Терапия';
+      document.getElementById('sessionCaseCodeBadge').textContent = caseItem.id;
+      document.getElementById('sessionCaseTitle').textContent = caseItem.title;
+
+      document.getElementById('sessionProgressLabel').textContent =
+        `${activeSession.index + 1} / ${activeSession.steps.length}`;
+      document.getElementById('sessionScoreLabel').textContent = String(activeSession.score);
+
+      document.getElementById('sessionVignette').textContent = caseItem.vignette || '';
+      document.getElementById('sessionHistory').textContent = caseItem.history || '';
+      document.getElementById('sessionInstrumental').textContent = caseItem.instrumental || '';
+
+      const labsTbody = document.getElementById('sessionLabsTbody');
+      const labs = Array.isArray(caseItem.labs) ? caseItem.labs : [];
+      labsTbody.innerHTML = labs.length
+        ? labs
+            .map((l) => `
+              <tr>
+                <td class="font-semibold text-slate-800">${escapeHtml(l.name)}</td>
+                <td class="font-mono font-bold text-slate-900">${escapeHtml(l.value)}</td>
+                <td class="font-mono text-slate-500">${escapeHtml(l.ref)}</td>
+                <td><span class="inline-block text-xs font-semibold px-2 py-0.5 rounded-full bg-amber-50 text-amber-900 border border-amber-200">${escapeHtml(l.status)}</span></td>
+              </tr>
+            `)
+            .join('')
+        : `<tr><td colspan="4" class="py-3 text-slate-500">Лабораторные показатели не заданы.</td></tr>`;
+
+      document.getElementById('questionBadge').textContent = `Вопрос ${activeSession.index + 1} из ${activeSession.steps.length}`;
+      document.getElementById('questionFocusBadge').textContent = question.focus || 'Клинико-лабораторный разбор';
+      document.getElementById('questionPrompt').textContent = question.text || '';
+
+      const opts = Array.isArray(question.options) ? question.options : [];
+      const optsContainer = document.getElementById('questionOptionsContainer');
+      optsContainer.innerHTML = opts
+        .map((opt, idx) => `
+          <button
+            type="button"
+            data-opt-idx="${idx}"
+            class="opt-choice-btn w-full text-left rounded-xl border border-slate-300 bg-white hover:border-teal-500 hover:bg-teal-50/40 px-4 py-3 text-xs sm:text-sm font-medium text-slate-800 transition flex items-start gap-3"
+          >
+            <span class="w-6 h-6 rounded-lg bg-slate-100 text-slate-700 font-bold text-xs flex items-center justify-center shrink-0 mt-0.5">${String.fromCharCode(65 + idx)}</span>
+            <span class="leading-relaxed">${escapeHtml(opt)}</span>
+          </button>
+        `)
+        .join('');
+
+      document.getElementById('explanationCard').classList.add('hidden');
+      document.getElementById('btnAnswerQuestion').disabled = true;
+      document.getElementById('btnAnswerQuestion').classList.remove('hidden');
+      document.getElementById('btnNextStep').classList.add('hidden');
+
+      optsContainer.querySelectorAll('.opt-choice-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          if (activeSession.answered) return;
+          const idx = Number(btn.getAttribute('data-opt-idx'));
+          selectAnswerOption(idx);
+        });
+      });
+    }
+
+    function selectAnswerOption(idx) {
+      activeSession.selectedOption = idx;
+      document.querySelectorAll('.opt-choice-btn').forEach((btn, i) => {
+        if (i === idx) {
+          btn.classList.remove('border-slate-300', 'bg-white');
+          btn.classList.add('border-teal-600', 'bg-teal-50', 'ring-2', 'ring-teal-500/25');
+        } else {
+          btn.classList.remove('border-teal-600', 'bg-teal-50', 'ring-2', 'ring-teal-500/25');
+          btn.classList.add('border-slate-300', 'bg-white');
+        }
+      });
+      document.getElementById('btnAnswerQuestion').disabled = false;
+    }
+
+    function submitAnswerStep() {
+      if (activeSession.answered || activeSession.selectedOption === null) return;
+      const step = activeSession.steps[activeSession.index];
+      if (!step) return;
+
+      const q = step.question;
+      const correctIdx = Number(q.correctIndex ?? 0);
+      const chosenIdx = activeSession.selectedOption;
+      const isRight = chosenIdx === correctIdx;
+
+      activeSession.answered = true;
+      if (isRight) {
+        activeSession.score += 1;
+        document.getElementById('sessionScoreLabel').textContent = String(activeSession.score);
+      }
+
+      document.querySelectorAll('.opt-choice-btn').forEach((btn, i) => {
+        btn.disabled = true;
+        btn.classList.remove('border-teal-600', 'bg-teal-50', 'ring-2', 'ring-teal-500/25');
+        if (i === correctIdx) {
+          btn.classList.add('border-emerald-600', 'bg-emerald-50', 'text-emerald-950');
+        } else if (i === chosenIdx && !isRight) {
+          btn.classList.add('border-rose-500', 'bg-rose-50', 'text-rose-950');
+        }
+      });
+
+      const expCard = document.getElementById('explanationCard');
+      const verdictEl = document.getElementById('explanationVerdict');
+      expCard.classList.remove('hidden', 'bg-emerald-50', 'border-emerald-200', 'text-emerald-950', 'bg-rose-50', 'border-rose-200', 'text-rose-950');
+
+      if (isRight) {
+        expCard.classList.add('bg-emerald-50', 'border-emerald-200', 'text-emerald-950');
+        verdictEl.textContent = 'Верно';
+      } else {
+        expCard.classList.add('bg-rose-50', 'border-rose-200', 'text-rose-950');
+        verdictEl.textContent = `Неверно — правильный вариант: ${String.fromCharCode(65 + correctIdx)}`;
+      }
+
+      document.getElementById('explanationClinical').textContent = q.explanation || '';
+      document.getElementById('explanationLab').textContent = q.labExplanation || '';
+
+      document.getElementById('btnAnswerQuestion').classList.add('hidden');
+      const nextBtn = document.getElementById('btnNextStep');
+      const hasMore = activeSession.index + 1 < activeSession.steps.length;
+      nextBtn.textContent = hasMore ? 'Следующий вопрос' : 'Завершить попытку';
+      nextBtn.classList.remove('hidden');
+    }
+
+    function advanceSessionStep() {
+      if (activeSession.index + 1 < activeSession.steps.length) {
+        activeSession.index += 1;
+        renderSessionStep();
+      } else {
+        completeAttempt(false);
+      }
+    }
+
+    async function completeAttempt(early = false) {
+      if (!activeSession.running) return;
+      stopTimer();
+      activeSession.running = false;
+
+      const durationSec = Math.max(1, Math.floor((Date.now() - (activeSession.startTime || Date.now())) / 1000));
+      const answeredCount = early
+        ? Math.max(1, activeSession.index + (activeSession.answered ? 1 : 0))
+        : activeSession.steps.length;
+      const total = activeSession.mode === 'all' ? activeSession.steps.length : answeredCount;
+      const correct = activeSession.score;
+      const percent = total > 0 ? Number(((correct / total) * 100).toFixed(1)) : 0;
+
+      const studentInfo = getStudentProfileInput();
+      const firstCase = activeSession.steps[0]?.caseItem;
+      const caseLabel =
+        activeSession.mode === 'all'
+          ? `Весь банк (${casesBank.length} кейсов)`
+          : firstCase
+            ? `${firstCase.id}: ${firstCase.title}`
+            : 'Кейс';
+
+      const attempt = {
+        id: `att-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+        date: new Date().toLocaleString('ru-RU'),
+        student: studentInfo.name,
+        group: studentInfo.group,
+        modeLabel: activeSession.mode === 'all' ? 'Весь банк' : 'Один кейс',
+        caseId: firstCase ? firstCase.id : 'all',
+        caseLabel,
+        correct,
+        total,
+        percent,
+        durationSec,
+        syncStatus: 'Локально'
+      };
+
+      activeSession.lastAttempt = attempt;
+      attemptsHistory.unshift(attempt);
+      safeWriteStorage(STORAGE_KEYS.ATTEMPTS, attemptsHistory);
+      renderRecentAttempts();
+
+      document.getElementById('questionPanel').classList.add('hidden');
+      document.getElementById('summaryPanel').classList.remove('hidden');
+      document.getElementById('summaryScoreBadge').textContent = `${percent}% (${correct} из ${total})`;
+      document.getElementById('summaryText').textContent =
+        `${studentInfo.name} (${studentInfo.group}) • ${caseLabel} • Время: ${formatTimeSec(durationSec)}${early ? ' (завершено досрочно)' : ''}.`;
+
+      await pushAttemptRemote(attempt);
+      if (isTeacherAuthorized) {
+        renderTeacherAll();
+      }
+    }
+
+    async function pushAttemptRemote(attempt) {
+      const syncBox = document.getElementById('summarySyncText');
+      const notes = ['Сохранено в localStorage'];
+
+      if (appSettings.scriptUrl && appSettings.scriptUrl.startsWith('http')) {
+        try {
+          await fetch(appSettings.scriptUrl, {
+            method: 'POST',
+            mode: 'no-cors',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              token: appSettings.scriptToken,
+              id: attempt.id,
+              date: attempt.date,
+              student: attempt.student,
+              group: attempt.group,
+              modeLabel: attempt.modeLabel,
+              caseLabel: attempt.caseLabel,
+              correct: attempt.correct,
+              total: attempt.total,
+              percent: attempt.percent,
+              durationSec: attempt.durationSec,
+              source: 'web-trainer-100'
+            })
+          });
+          attempt.syncStatus = 'Отправлено в Sheets';
+          notes.push('запрос отправлен в Google Sheets');
+        } catch (err) {
+          attempt.syncStatus = 'Ошибка Sheets';
+          notes.push('ошибка отправки в Google Sheets');
+        }
+      }
+
+      if (appSettings.supabaseUrl && appSettings.supabaseAnonKey && window.supabase?.createClient) {
+        try {
+          const sb = window.supabase.createClient(appSettings.supabaseUrl, appSettings.supabaseAnonKey);
+          const { data: u } = await sb.auth.getUser();
+          if (u?.user) {
+            await sb.from('attempts').insert({
+              student_id: u.user.id,
+              student_name: attempt.student,
+              group_name: attempt.group,
+              mode_label: attempt.modeLabel,
+              case_label: attempt.caseLabel,
+              correct_count: attempt.correct,
+              total_count: attempt.total,
+              percent: attempt.percent,
+              duration_sec: attempt.durationSec
+            });
+            notes.push('записано в Supabase');
+          }
+        } catch (sbErr) {
+          console.warn('Supabase запись пропущена:', sbErr);
+        }
+      }
+
+      safeWriteStorage(STORAGE_KEYS.ATTEMPTS, attemptsHistory);
+      renderRecentAttempts();
+      if (syncBox) {
+        syncBox.textContent = `Статус: ${notes.join(' • ')}.`;
+      }
+    }
+
+    function renderRecentAttempts() {
+      const tbody = document.getElementById('studentRecentAttemptsTbody');
+      if (!tbody) return;
+      if (!attemptsHistory.length) {
+        tbody.innerHTML = `<tr><td colspan="6" class="py-4 px-3 text-center text-slate-500">Попыток пока нет. Выберите любой кейс и нажмите «Начать выбранный кейс».</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = attemptsHistory
+        .slice(0, 12)
+        .map((a) => `
+          <tr class="hover:bg-slate-50/70">
+            <td class="py-2 px-3 text-slate-600 whitespace-nowrap">${escapeHtml(a.date)}</td>
+            <td class="py-2 px-3 font-medium text-slate-900">${escapeHtml(a.student)} <span class="text-slate-400">(${escapeHtml(a.group)})</span></td>
+            <td class="py-2 px-3 text-slate-700 max-w-xs truncate" title="${escapeHtml(a.caseLabel)}">${escapeHtml(a.caseLabel)}</td>
+            <td class="py-2 px-3 font-bold text-teal-700 whitespace-nowrap">${escapeHtml(a.correct)}/${escapeHtml(a.total)} (${escapeHtml(a.percent)}%)</td>
+            <td class="py-2 px-3 font-mono text-slate-600 whitespace-nowrap">${formatTimeSec(a.durationSec)}</td>
+            <td class="py-2 px-3 text-slate-500 whitespace-nowrap">${escapeHtml(a.syncStatus || 'Локально')}</td>
+          </tr>
+        `)
+        .join('');
+    }
+
+    // =========================================================================
+    // 7. КАБИНЕТ ПРЕПОДАВАТЕЛЯ (PIN, ПОПЫТКИ, КЕЙСЫ, НАСТРОЙКИ, JSON/CSV)
+    // =========================================================================
+    function switchTopSection(sectionName) {
+      const studentSec = document.getElementById('studentSection');
+      const teacherSec = document.getElementById('teacherSection');
+      const tabStudent = document.getElementById('btnTabStudent');
+      const tabTeacher = document.getElementById('btnTabTeacher');
+
+      if (sectionName === 'teacher') {
+        studentSec.classList.add('hidden');
+        teacherSec.classList.remove('hidden');
+        tabTeacher.className = 'px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition bg-teal-600 text-white shadow-sm hover:bg-teal-700';
+        tabStudent.className = 'px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition bg-slate-100 text-slate-700 hover:bg-slate-200';
+        syncTeacherAuthView();
+      } else {
+        teacherSec.classList.add('hidden');
+        studentSec.classList.remove('hidden');
+        tabStudent.className = 'px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition bg-teal-600 text-white shadow-sm hover:bg-teal-700';
+        tabTeacher.className = 'px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition bg-slate-100 text-slate-700 hover:bg-slate-200';
+        refreshCaseSelectorsAndCatalog();
+      }
+    }
+
+    function syncTeacherAuthView() {
+      const pinCard = document.getElementById('teacherPinCard');
+      const workspace = document.getElementById('teacherWorkspace');
+      if (isTeacherAuthorized) {
+        pinCard.classList.add('hidden');
+        workspace.classList.remove('hidden');
+        renderTeacherAll();
+      } else {
+        pinCard.classList.remove('hidden');
+        workspace.classList.add('hidden');
+      }
+    }
+
+    function switchTeacherSubTab(tab) {
+      const pAttempts = document.getElementById('teacherPanelAttempts');
+      const pCases = document.getElementById('teacherPanelCases');
+      const pSettings = document.getElementById('teacherPanelSettings');
+
+      const bAttempts = document.getElementById('btnTeacherTabAttempts');
+      const bCases = document.getElementById('btnTeacherTabCases');
+      const bSettings = document.getElementById('btnTeacherTabSettings');
+
+      pAttempts.classList.add('hidden');
+      pCases.classList.add('hidden');
+      pSettings.classList.add('hidden');
+
+      const inactiveCls = 'px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition';
+      const activeCls = 'px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-teal-600 text-white transition';
+
+      bAttempts.className = inactiveCls;
+      bCases.className = inactiveCls;
+      bSettings.className = inactiveCls;
+
+      if (tab === 'cases') {
+        pCases.classList.remove('hidden');
+        bCases.className = activeCls;
+        populateTeacherCaseEditor();
+      } else if (tab === 'settings') {
+        pSettings.classList.remove('hidden');
+        bSettings.className = activeCls;
+        populateSettingsInputs();
+      } else {
+        pAttempts.classList.remove('hidden');
+        bAttempts.className = activeCls;
+        renderTeacherAttemptsAndKpis();
+      }
+    }
+
+    function renderTeacherAttemptsAndKpis() {
+      const count = attemptsHistory.length;
+      const avg =
+        count > 0
+          ? (attemptsHistory.reduce((s, item) => s + (Number(item.percent) || 0), 0) / count).toFixed(1)
+          : '0.0';
+      const uniqueStudents = new Set(attemptsHistory.map((item) => `${item.student || ''}__${item.group || ''}`)).size;
+
+      document.getElementById('kpiAttemptsTotal').textContent = String(count);
+      document.getElementById('kpiAttemptsAvg').textContent = `${avg}%`;
+      document.getElementById('kpiStudentsCount').textContent = String(uniqueStudents);
+      document.getElementById('kpiCasesCount').textContent = String(casesBank.length);
+
+      const tbody = document.getElementById('teacherAttemptsTbody');
+      if (!tbody) return;
+      if (!count) {
+        tbody.innerHTML = `<tr><td colspan="7" class="py-5 px-3 text-center text-slate-500">Записей о попытках пока нет.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = attemptsHistory
+        .map((a) => `
+          <tr class="hover:bg-slate-50/70">
+            <td class="py-2.5 px-3 text-slate-600 whitespace-nowrap">${escapeHtml(a.date)}</td>
+            <td class="py-2.5 px-3 font-semibold text-slate-900">${escapeHtml(a.student)}</td>
+            <td class="py-2.5 px-3 text-slate-700">${escapeHtml(a.group)}</td>
+            <td class="py-2.5 px-3 text-slate-700 max-w-xs truncate" title="${escapeHtml(a.caseLabel)}">${escapeHtml(a.modeLabel || '')}: ${escapeHtml(a.caseLabel)}</td>
+            <td class="py-2.5 px-3 font-bold text-teal-700 whitespace-nowrap">${escapeHtml(a.correct)}/${escapeHtml(a.total)} (${escapeHtml(a.percent)}%)</td>
+            <td class="py-2.5 px-3 font-mono text-slate-600 whitespace-nowrap">${formatTimeSec(a.durationSec)}</td>
+            <td class="py-2.5 px-3 text-slate-500 whitespace-nowrap">${escapeHtml(a.syncStatus || 'Локально')}</td>
+          </tr>
+        `)
+        .join('');
+    }
+
+    function populateTeacherCaseEditor() {
+      const sel = document.getElementById('teacherCaseEditorSelect');
+      if (!sel || !casesBank.length) return;
+      const prev = sel.value;
+      sel.innerHTML = casesBank
+        .map((c, idx) => `<option value="${escapeHtml(c.id)}">${idx + 1}. [${escapeHtml(c.id)}] ${escapeHtml(c.title)}</option>`)
+        .join('');
+      if (prev && casesBank.some((c) => c.id === prev)) {
+        sel.value = prev;
+      } else {
+        sel.value = casesBank[0].id;
+      }
+      loadSelectedCaseIntoForm();
+    }
+
+    function loadSelectedCaseIntoForm() {
+      const sel = document.getElementById('teacherCaseEditorSelect');
+      const item = casesBank.find((c) => c.id === sel.value) || casesBank[0];
+      if (!item) return;
+
+      document.getElementById('editTitleInput').value = item.title || '';
+      document.getElementById('editSpecialtyInput').value = item.specialty || '';
+      document.getElementById('editVignetteInput').value = item.vignette || '';
+      document.getElementById('editHistoryInput').value = item.history || '';
+      document.getElementById('editInstrumentalInput').value = item.instrumental || '';
+      document.getElementById('editLabsJsonInput').value = JSON.stringify(item.labs || [], null, 2);
+    }
+
+    function saveEditedCaseFromForm() {
+      const sel = document.getElementById('teacherCaseEditorSelect');
+      const idx = casesBank.findIndex((c) => c.id === sel.value);
+      if (idx === -1) return;
+
+      let parsedLabs = [];
+      try {
+        const raw = document.getElementById('editLabsJsonInput').value.trim();
+        parsedLabs = raw ? JSON.parse(raw) : [];
+        if (!Array.isArray(parsedLabs)) throw new Error('Ожидался массив лабораторных показателей');
+      } catch (err) {
+        showStatus(`Ошибка JSON в лабораторных показателях: ${err.message}`, 'error');
+        return;
+      }
+
+      casesBank[idx] = {
+        ...casesBank[idx],
+        title: document.getElementById('editTitleInput').value.trim() || casesBank[idx].title,
+        specialty: document.getElementById('editSpecialtyInput').value.trim() || casesBank[idx].specialty,
+        vignette: document.getElementById('editVignetteInput').value.trim(),
+        history: document.getElementById('editHistoryInput').value.trim(),
+        instrumental: document.getElementById('editInstrumentalInput').value.trim(),
+        labs: parsedLabs
+      };
+
+      safeWriteStorage(STORAGE_KEYS.CASES, casesBank);
+      refreshCaseSelectorsAndCatalog();
+      showStatus(`Кейс «${casesBank[idx].title}» сохранён.`, 'success');
+    }
+
+    function addCaseToBank() {
+      const nextIdx = casesBank.length + 1;
+      const newId = `case-${String(nextIdx).padStart(3, '0')}-${Date.now().toString().slice(-3)}`;
+      const newCase = {
+        id: newId,
+        title: `Клинический кейс #${nextIdx} (новый)`,
+        specialty: SPECIALTIES_LIST[nextIdx % SPECIALTIES_LIST.length],
+        vignette: 'Пациент обратился с жалобами на недомогание; выявлены лабораторные отклонения.',
+        history: 'Хронические заболевания уточняются, лекарства принимает по назначению.',
+        instrumental: 'Витальные показатели стабильны, проведено базовое обследование.',
+        labs: [
+          { name: 'Гемоглобин (Hb)', value: '132 г/л', ref: '120–160 г/л', status: 'Норма' },
+          { name: 'C-реактивный белок (СРБ)', value: '22 мг/л', ref: '< 5 мг/л', status: 'Повышен' }
+        ],
+        questions: [
+          {
+            id: `${newId}-q1`,
+            focus: 'Клинико-лабораторный анализ',
+            text: 'Какой вывод наиболее обоснован по представленным данным?',
+            options: [
+              'Сопоставить симптомы и лабораторные отклонения для уточнения диагноза',
+              'Игнорировать лабораторные данные',
+              'Отказаться от наблюдения',
+              'Назначить терапию без оценки показателей'
+            ],
+            correctIndex: 0,
+            explanation: 'Диагноз формируется с учётом клиники и результатов анализов.',
+            labExplanation: 'Отклонения показателей от референсных значений уточняют активность процесса.'
+          }
+        ]
+      };
+
+      casesBank.push(newCase);
+      safeWriteStorage(STORAGE_KEYS.CASES, casesBank);
+      refreshCaseSelectorsAndCatalog();
+      populateTeacherCaseEditor();
+      document.getElementById('teacherCaseEditorSelect').value = newId;
+      loadSelectedCaseIntoForm();
+      showStatus(`Добавлен новый кейс: ${newCase.title}.`, 'success');
+    }
+
+    function deleteCaseFromBank() {
+      const sel = document.getElementById('teacherCaseEditorSelect');
+      if (!sel || !sel.value) return;
+      if (casesBank.length <= 1) {
+        showStatus('В банке должен оставаться хотя бы один кейс.', 'warning');
+        return;
+      }
+      casesBank = casesBank.filter((c) => c.id !== sel.value);
+      safeWriteStorage(STORAGE_KEYS.CASES, casesBank);
+      refreshCaseSelectorsAndCatalog();
+      populateTeacherCaseEditor();
+      showStatus('Кейс удалён из банка.', 'info');
+    }
+
+    function resetBankTo100() {
+      casesBank = structuredClone(BUILTIN_100_CASES);
+      safeWriteStorage(STORAGE_KEYS.CASES, casesBank);
+      refreshCaseSelectorsAndCatalog();
+      populateTeacherCaseEditor();
+      showStatus('Банк восстановлен до 100 уникальных кейсов (500 вопросов).', 'success');
+    }
+
+    function populateSettingsInputs() {
+      document.getElementById('cfgTeacherPin').value = appSettings.teacherPin;
+      document.getElementById('cfgScriptToken').value = appSettings.scriptToken;
+      document.getElementById('cfgScriptUrl').value = appSettings.scriptUrl;
+      document.getElementById('cfgSupabaseUrl').value = appSettings.supabaseUrl;
+      document.getElementById('cfgSupabaseAnonKey').value = appSettings.supabaseAnonKey;
+    }
+
+    function saveSettingsFromForm() {
+      const pin = (document.getElementById('cfgTeacherPin').value || '').trim();
+      if (pin.length < 4) {
+        showStatus('PIN-код должен содержать не менее 4 символов.', 'warning');
+        return;
+      }
+      appSettings = {
+        teacherPin: pin,
+        scriptToken: (document.getElementById('cfgScriptToken').value || '').trim() || DEFAULT_SCRIPT_TOKEN,
+        scriptUrl: (document.getElementById('cfgScriptUrl').value || '').trim() || DEFAULT_SCRIPT_URL,
+        supabaseUrl: (document.getElementById('cfgSupabaseUrl').value || '').trim(),
+        supabaseAnonKey: (document.getElementById('cfgSupabaseAnonKey').value || '').trim()
+      };
+      safeWriteStorage(STORAGE_KEYS.SETTINGS, appSettings);
+      showStatus('Настройки сохранены.', 'success');
+    }
+
+    function exportCasesAsJson() {
+      const blob = new Blob([JSON.stringify(casesBank, null, 2)], { type: 'application/json;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'cases_100_bank.json';
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    function exportAttemptsAsCsv() {
+      const cols = ['ID', 'Дата', 'Студент', 'Группа', 'Режим', 'Кейс', 'Верно', 'Всего', 'Процент', 'Время_сек'];
+      const rows = [
+        cols.join(';'),
+        ...attemptsHistory.map((a) =>
+          [a.id, a.date, a.student, a.group, a.modeLabel, a.caseLabel, a.correct, a.total, a.percent, a.durationSec]
+            .map((v) => `"${String(v ?? '').replaceAll('"', '""')}"`)
+            .join(';')
+        )
+      ];
+      const blob = new Blob(['\uFEFF' + rows.join('\n')], { type: 'text/csv;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'attempts_report.csv';
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    function handleCasesJsonUpload(ev) {
+      const file = ev.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        try {
+          const parsed = JSON.parse(String(e.target?.result || '[]'));
+          if (!Array.isArray(parsed) || parsed.length === 0) {
+            throw new Error('JSON должен содержать непустой массив кейсов');
+          }
+          casesBank = parsed;
+          safeWriteStorage(STORAGE_KEYS.CASES, casesBank);
+          refreshCaseSelectorsAndCatalog();
+          populateTeacherCaseEditor();
+          showStatus(`Импортировано кейсов: ${casesBank.length}.`, 'success');
+        } catch (err) {
+          showStatus(`Ошибка импорта JSON: ${err.message}`, 'error');
+        } finally {
+          ev.target.value = '';
+        }
+      };
+      reader.readAsText(file, 'utf-8');
+    }
+
+    async function fetchRemoteAttemptsDoGet() {
+      if (!appSettings.scriptUrl || !appSettings.scriptUrl.startsWith('http')) {
+        showStatus('Не указан корректный URL Google Apps Script.', 'warning');
+        return;
+      }
+      try {
+        const endpoint = `${appSettings.scriptUrl}?token=${encodeURIComponent(appSettings.scriptToken)}`;
+        const resp = await fetch(endpoint);
+        const json = await resp.json();
+        if (!json || !json.ok) {
+          throw new Error(json?.error || 'Ошибка ответа doGet');
+        }
+
+        const remoteList = Array.isArray(json.attempts) ? json.attempts : [];
+        const knownIds = new Set(attemptsHistory.map((a) => String(a.id)));
+        let imported = 0;
+
+        remoteList.forEach((row, idx) => {
+          const rid = String(row['ID попытки'] || row.id || `sheets-${idx}-${row['Дата и время'] || ''}`);
+          if (knownIds.has(rid)) return;
+          knownIds.add(rid);
+          attemptsHistory.push({
+            id: rid,
+            date: row['Дата и время'] || row.date || '—',
+            student: row['Студент'] || row.student || 'Студент',
+            group: row['Группа'] || row.group || '—',
+            modeLabel: row['Режим'] || row.modeLabel || '—',
+            caseLabel: row['Кейс'] || row.caseLabel || '—',
+            correct: Number(row['Верных ответов'] ?? row.correct ?? 0),
+            total: Number(row['Всего вопросов'] ?? row.total ?? 0),
+            percent: Number(row['Процент (%)'] ?? row.percent ?? 0),
+            durationSec: Number(row['Затрачено (сек)'] ?? row.durationSec ?? 0),
+            syncStatus: 'Из Google Sheets'
+          });
+          imported += 1;
+        });
+
+        safeWriteStorage(STORAGE_KEYS.ATTEMPTS, attemptsHistory);
+        renderRecentAttempts();
+        renderTeacherAttemptsAndKpis();
+        showStatus(`Загрузка из Google Sheets завершена. Новых попыток: ${imported}.`, 'success');
+      } catch (err) {
+        showStatus(`Ошибка загрузки из Google Sheets: ${err.message}`, 'error');
+      }
+    }
+
+    function renderTeacherAll() {
+      renderTeacherAttemptsAndKpis();
+      populateTeacherCaseEditor();
+      populateSettingsInputs();
+    }
+
+    // =========================================================================
+    // 8. ИНИЦИАЛИЗАЦИЯ ПРИЛОЖЕНИЯ
+    // =========================================================================
+    function initApp() {
+      const savedStudent = safeReadStorage(STORAGE_KEYS.STUDENT, { name: '', group: '' });
+      if (savedStudent.name) {
+        document.getElementById('studentNameInput').value = savedStudent.name;
+      }
+      if (savedStudent.group) {
+        document.getElementById('studentGroupInput').value = savedStudent.group;
+      }
+
+      refreshCaseSelectorsAndCatalog();
+
+      document.getElementById('btnCloseBanner').addEventListener('click', hideStatus);
+      document.getElementById('btnTabStudent').addEventListener('click', () => switchTopSection('student'));
+      document.getElementById('btnTabTeacher').addEventListener('click', () => switchTopSection('teacher'));
+
+      document.getElementById('specialtyFilter').addEventListener('change', refreshCaseSelectorsAndCatalog);
+      document.getElementById('catalogSearchInput').addEventListener('input', refreshCaseSelectorsAndCatalog);
+      document.getElementById('btnResetCatalogFilter').addEventListener('click', () => {
+        document.getElementById('specialtyFilter').value = 'ALL';
+        document.getElementById('catalogSearchInput').value = '';
+        refreshCaseSelectorsAndCatalog();
+      });
+
+      document.getElementById('btnStartCase').addEventListener('click', () => startCaseSession('single'));
+      document.getElementById('btnRandomCase').addEventListener('click', startRandomCaseFromFilter);
+      document.getElementById('btnStartAllBank').addEventListener('click', () => startCaseSession('all'));
+
+      document.getElementById('btnAnswerQuestion').addEventListener('click', submitAnswerStep);
+      document.getElementById('btnNextStep').addEventListener('click', advanceSessionStep);
+      document.getElementById('btnFinishEarly').addEventListener('click', () => completeAttempt(true));
+
+      document.getElementById('btnRetryAttempt').addEventListener('click', () => {
+        const cid = activeSession.lastAttempt?.caseId;
+        const mode = activeSession.lastAttempt?.modeLabel === 'Весь банк' ? 'all' : 'single';
+        startCaseSession(mode, cid && cid !== 'all' ? cid : null);
+      });
+
+      document.getElementById('btnBackToCaseChoice').addEventListener('click', () => {
+        document.getElementById('activeSessionBox').classList.add('hidden');
+        document.getElementById('caseCatalogSection').scrollIntoView({ behavior: 'smooth', block: 'start' });
+      });
+
+      document.getElementById('btnTeacherLogin').addEventListener('click', () => {
+        const entered = (document.getElementById('teacherPinInput').value || '').trim();
+        if (entered === appSettings.teacherPin) {
+          isTeacherAuthorized = true;
+          document.getElementById('teacherPinInput').value = '';
+          syncTeacherAuthView();
+          showStatus('Вход в кабинет преподавателя выполнен.', 'success');
+        } else {
+          showStatus('Неверный PIN-код преподавателя.', 'error');
+        }
+      });
+
+      document.getElementById('btnTeacherLogout').addEventListener('click', () => {
+        isTeacherAuthorized = false;
+        syncTeacherAuthView();
+      });
+
+      document.getElementById('btnTeacherTabAttempts').addEventListener('click', () => switchTeacherSubTab('attempts'));
+      document.getElementById('btnTeacherTabCases').addEventListener('click', () => switchTeacherSubTab('cases'));
+      document.getElementById('btnTeacherTabSettings').addEventListener('click', () => switchTeacherSubTab('settings'));
+
+      document.getElementById('teacherCaseEditorSelect').addEventListener('change', loadSelectedCaseIntoForm);
+      document.getElementById('btnSaveEditedCase').addEventListener('click', saveEditedCaseFromForm);
+      document.getElementById('btnAddCaseItem').addEventListener('click', addCaseToBank);
+      document.getElementById('btnDeleteCaseItem').addEventListener('click', deleteCaseFromBank);
+      document.getElementById('btnResetDefaultBank').addEventListener('click', resetBankTo100);
+      document.getElementById('btnExportCasesJson').addEventListener('click', exportCasesAsJson);
+      document.getElementById('fileImportCasesJson').addEventListener('change', handleCasesJsonUpload);
+
+      document.getElementById('btnSyncSheetsNow').addEventListener('click', fetchRemoteAttemptsDoGet);
+      document.getElementById('btnExportAttemptsCsv').addEventListener('click', exportAttemptsAsCsv);
+      document.getElementById('btnSaveSettings').addEventListener('click', saveSettingsFromForm);
+    }
+
+    document.addEventListener('DOMContentLoaded', initApp);
+  </script>
+</body>
+</html>
